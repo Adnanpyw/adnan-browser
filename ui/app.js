@@ -576,18 +576,39 @@ function stopPerf() {
 
 /* ---------------- klavye sesi + chill müzik ---------------- */
 let clickBuf = null;
+/* Tek bir AudioContext kullanılır: her tuşta yeni bağlam açmak gecikme ve
+   tıkırtı üretiyordu. Sesi de belirgin şekilde daha tok ve duyulur yaptık. */
+let clickCtx = null;
 function keySound() {
   if (!cfg.keySound) return;
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!clickCtx) clickCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const ctx = clickCtx;
+    if (ctx.state === 'suspended') ctx.resume();
+    const t = ctx.currentTime;
+    /* 1) tok "tık": kısa kare dalga + hızlı sönüm */
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.type = 'square';
-    o.frequency.value = 1500 + Math.random() * 400;
-    g.gain.value = 0.02;
+    o.frequency.setValueAtTime(1150 + Math.random() * 380, t);
+    o.frequency.exponentialRampToValueAtTime(620, t + 0.035);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.075, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
     o.connect(g).connect(ctx.destination);
-    o.start();
-    setTimeout(() => { o.stop(); ctx.close(); }, 28);
+    o.start(t);
+    o.stop(t + 0.07);
+    /* 2) üstte ince "klik" katmanı: mekanik tuş hissi */
+    const o2 = ctx.createOscillator();
+    const g2 = ctx.createGain();
+    o2.type = 'triangle';
+    o2.frequency.setValueAtTime(2600 + Math.random() * 900, t);
+    g2.gain.setValueAtTime(0.0001, t);
+    g2.gain.exponentialRampToValueAtTime(0.032, t + 0.002);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.028);
+    o2.connect(g2).connect(ctx.destination);
+    o2.start(t);
+    o2.stop(t + 0.03);
   } catch { /* ses yok */ }
 }
 
@@ -686,12 +707,29 @@ async function openAbout() {
 }
 
 /* ---------------- ayarlar ---------------- */
+/* Kullanıcının seçtiği renkler: tema "custom" ise :root değişkenlerine yazılır */
+function applyCustomColors(c) {
+  const root = document.documentElement;
+  if (!c || c.theme !== 'custom') {
+    ['--accent', '--bg', '--fg'].forEach(k => root.style.removeProperty(k));
+    root.style.removeProperty('--text');
+    return;
+  }
+  if (c.accent) { root.style.setProperty('--accent', c.accent); root.style.setProperty('--accent-soft', c.accent + '33'); }
+  if (c.bgColor) root.style.setProperty('--bg', c.bgColor);
+  if (c.fgColor) { root.style.setProperty('--text', c.fgColor); root.style.setProperty('--fg', c.fgColor); }
+}
+
 function applyTheme(name) {
   const t = ['dark', 'red', 'orange'].includes(name) ? name : 'dark';
   document.documentElement.setAttribute('data-theme', t);
 }
 async function openSettings() {
   $('setTheme').value = cfg.theme;
+  if ($('customThemeBox')) $('customThemeBox').hidden = cfg.theme !== 'custom';
+  if ($('setAccent')) $('setAccent').value = cfg.accent || '#e11d2e';
+  if ($('setBg')) $('setBg').value = cfg.bgColor || '#0d0e12';
+  if ($('setFg')) $('setFg').value = cfg.fgColor || '#e8eaf0';
   $('setHome').value = cfg.homepage;
   $('setSearch').value = cfg.search;
   $('setAds').checked = !!cfg.blockAds;
@@ -775,6 +813,53 @@ function menuAction(act) {
   else if (act === 'settings') openSettings();
 }
 
+
+  /* ---------------- görünüm ve kişiselleştirme ---------------- */
+  const LOOK_FIELDS = [
+    ['setShowBookmarks', 'showBookmarks', v => !!v],
+    ['setShowShield', 'showShield', v => !!v],
+    ['setShowTranslate', 'showTranslate', v => !!v],
+    ['setCompactTabs', 'compactTabs', v => !!v],
+    ['setRoundTabs', 'roundTabs', v => !!v],
+    ['setAnimSpeed', 'animSpeed', v => v]
+  ];
+  function bindAppearance() {
+    const box = $('appearanceBox');
+    if (!box) return;
+    box.innerHTML = `
+      <h4>Görünüm ve kişiselleştirme</h4>
+      <label class="row"><span>Araç çubuğunda yer imleri şeridi</span><input type="checkbox" id="setShowBookmarks" /></label>
+      <label class="row"><span>Reklam kalkanı düğmesi</span><input type="checkbox" id="setShowShield" /></label>
+      <label class="row"><span>Çeviri düğmesi</span><input type="checkbox" id="setShowTranslate" /></label>
+      <label class="row"><span>Kompakt sekmeler</span><input type="checkbox" id="setCompactTabs" /></label>
+      <label class="row"><span>Yuvarlak sekmeler</span><input type="checkbox" id="setRoundTabs" /></label>
+      <label class="row"><span>Arka plan animasyon hızı</span>
+        <select id="setAnimSpeed">
+          <option value="slow">Yavaş — göz yormaz</option>
+          <option value="normal">Normal</option>
+          <option value="fast">Hızlı</option>
+        </select>
+      </label>`;
+    LOOK_FIELDS.forEach(([id, key]) => {
+      const el = $(id);
+      if (!el) return;
+      if (el.type === 'checkbox') el.checked = cfg[key] !== false;
+      else el.value = cfg[key] || 'slow';
+      el.addEventListener('change', () => { applyLook(); markDirty(draftChanged()); });
+    });
+    applyLook();
+  }
+  function applyLook() {
+    const root = document.documentElement;
+    const val = id => { const el = $(id); return el ? (el.type === 'checkbox' ? el.checked : el.value) : true; };
+    root.classList.toggle('hide-bookmarks', !val('setShowBookmarks'));
+    root.classList.toggle('hide-shield', !val('setShowShield'));
+    root.classList.toggle('hide-translate', !val('setShowTranslate'));
+    root.classList.toggle('compact-tabs', !!val('setCompactTabs'));
+    root.classList.toggle('round-tabs', !!val('setRoundTabs'));
+    root.setAttribute('data-anim', String(val('setAnimSpeed')));
+  }
+
 /* ---------------- bağlama ---------------- */
 function bind() {
   $('btnNewTab').addEventListener('click', () => createTab('about:blank'));
@@ -787,10 +872,14 @@ function bind() {
   $('btnSettings').addEventListener('click', openSettings);
   $('btnPerf').addEventListener('click', () => ($('perfPanel').hidden ? startPerf() : stopPerf()));
   $('btnTranslate').addEventListener('click', openTranslate);
-  /* Ayarlar penceresindeki kısayol şeridi: her düğme ilgili pencereyi açar. */
-  $('quickBar').addEventListener('click', e => {
-    const b = e.target.closest('button[data-act]');
-    if (b) menuAction(b.dataset.act);
+  /* Ayarlar menüsü: üç büyük düğme + bölüm listesi + alt satır */
+  ['quickActions', 'setList', 'setFoot'].forEach(id => {
+    const box = $(id);
+    if (!box) return;
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button[data-act]');
+      if (b) menuAction(b.dataset.act);
+    });
   });
   $('btnShield').addEventListener('click', async () => {
     cfg = await window.AB.settings.set({ blockAds: !cfg.blockAds });
@@ -901,47 +990,89 @@ function bind() {
   });
 
   /* ayarlar */
-  $('setTheme').addEventListener('change', async e => {
-    cfg = await window.AB.settings.set({ theme: e.target.value });
+  /* --- Ayarlar: seçimler taslakta tutulur, "Uygula" ile tek seferde kaydedilir --- */
+  const SETTING_FIELDS = [
+    ['setTheme', 'theme', v => v],
+    ['setBackdrop', 'backdrop', v => v],
+    ['setBackdropQuality', 'backdropQuality', v => v],
+    ['setStartup', 'startup', v => v],
+    ['setSearch', 'search', v => v],
+    ['setHome', 'homepage', v => String(v || '').trim() || 'https://www.google.com'],
+    ['setAds', 'blockAds', v => !!v],
+    ['setKeySound', 'keySound', v => !!v],
+    ['setChill', 'chill', v => !!v],
+    ['setPerf', 'performance', v => v],
+    ['setTranslateTo', 'translateTo', v => v],
+    ['setAccent', 'accent', v => v],
+    ['setBg', 'bgColor', v => v],
+    ['setFg', 'fgColor', v => v]
+  ];
+  const readForm = () => {
+    const out = {};
+    SETTING_FIELDS.forEach(([id, key, cast]) => {
+      const el = $(id);
+      if (!el) return;
+      out[key] = cast(el.type === 'checkbox' ? el.checked : el.value);
+    });
+    const vol = $('setChillVol');
+    if (vol) out.chillVolume = Number(vol.value) / 100;
+    return out;
+  };
+  const writeForm = values => {
+    SETTING_FIELDS.forEach(([id, key]) => {
+      const el = $(id);
+      if (!el || values[key] === undefined) return;
+      if (el.type === 'checkbox') el.checked = !!values[key];
+      else el.value = values[key];
+    });
+    const vol = $('setChillVol');
+    if (vol && values.chillVolume !== undefined) vol.value = String(Math.round(values.chillVolume * 100));
+    markDirty(false);
+  };
+  const markDirty = on => {
+    const note = $('applyNote');
+    if (!note) return;
+    note.classList.toggle('dirty', !!on);
+    note.textContent = on
+      ? 'Kaydedilmemiş değişiklik var — Uygula\'ya bas'
+      : 'Değişiklikler Uygula\'ya basınca geçerli olur';
+    const btn = $('btnSettingsApply');
+    if (btn) btn.disabled = !on;
+  };
+  const draftChanged = () => {
+    const now = readForm();
+    return Object.keys(now).some(k => String(now[k]) !== String((cfg || {})[k]));
+  };
+  const syncCustomBox = () => {
+    const box = $('customThemeBox');
+    const sel = $('setTheme');
+    if (box && sel) box.hidden = sel.value !== 'custom';
+  };
+  SETTING_FIELDS.forEach(([id]) => {
+    const el = $(id);
+    if (el) el.addEventListener('change', () => { syncCustomBox(); markDirty(draftChanged()); });
+    if (el) el.addEventListener('input', () => { syncCustomBox(); markDirty(draftChanged()); });
+  });
+  syncCustomBox();
+  bindAppearance();
+  const volEl = $('setChillVol');
+  if (volEl) volEl.addEventListener('input', () => markDirty(draftChanged()));
+
+  async function applySettings() {
+    const values = readForm();
+    cfg = await window.AB.settings.set(values);
     applyTheme(cfg.theme);
-  });
-  $('setBackdrop').addEventListener('change', async e => {
-    cfg = await window.AB.settings.set({ backdrop: e.target.value });
-    if (window.__dash) window.__dash.applyBackdrop(cfg);
-  });
-  $('setBackdropQuality').addEventListener('change', async e => {
-    cfg = await window.AB.settings.set({ backdropQuality: e.target.value });
-    if (window.__dash) window.__dash.applyBackdrop(cfg);
-  });
-  $('setHome').addEventListener('change', async e => {
-    cfg = await window.AB.settings.set({ homepage: e.target.value.trim() || 'https://www.google.com' });
-  });
-  $('setSearch').addEventListener('change', async e => {
-    cfg = await window.AB.settings.set({ search: e.target.value });
-  });
-  $('setStartup').addEventListener('change', async e => {
-    cfg = await window.AB.settings.set({ startup: e.target.value });
-  });
-  $('setAds').addEventListener('change', async e => {
-    cfg = await window.AB.settings.set({ blockAds: e.target.checked });
+    applyCustomColors(cfg);
     $('btnShield').classList.toggle('off', !cfg.blockAds);
-  });
-  $('setKeySound').addEventListener('change', async e => {
-    cfg = await window.AB.settings.set({ keySound: e.target.checked });
-  });
-  $('setChill').addEventListener('change', async e => {
-    cfg = await window.AB.settings.set({ chill: e.target.checked });
+    if (window.__dash) window.__dash.applyBackdrop(cfg);
     chillApply();
+    markDirty(false);
+  }
+  $('btnSettingsApply') && $('btnSettingsApply').addEventListener('click', () => {
+    applySettings().catch(() => {});
   });
-  $('setChillVol').addEventListener('input', e => {
-    const v = Number(e.target.value) / 100;
-    cfg.chillVolume = v;
-    chillVolume(v);
-    window.AB.settings.set({ chillVolume: v });
-  });
-  $('setPerf').addEventListener('change', async e => {
-    cfg = await window.AB.settings.set({ performance: e.target.value });
-    $('perfMode').value = cfg.performance;
+  $('btnSettingsReset') && $('btnSettingsReset').addEventListener('click', () => {
+    writeForm(cfg || {});
   });
 
   $('btnMin').addEventListener('click', () => window.AB.win.minimize());

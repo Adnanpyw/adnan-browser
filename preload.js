@@ -52,7 +52,8 @@ contextBridge.exposeInMainWorld('AB', {
   app: {
     openExternal: url => ipcRenderer.invoke('app:open-external', url),
     copy: text => ipcRenderer.invoke('app:copy', text),
-    quit: () => ipcRenderer.invoke('app:quit')
+    quit: () => ipcRenderer.invoke('app:quit'),
+    newWindow: () => ipcRenderer.invoke('app:new-window')
   },
   win: {
     minimize: () => ipcRenderer.invoke('win:minimize'),

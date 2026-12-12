@@ -46,6 +46,9 @@ const settings = Object.assign(
     chillVolume: 0.25,
     performance: 'balanced',
     backdrop: 'bullet',
+    accent: '#e11d2e',
+    bgColor: '#0d0e12',
+    fgColor: '#e8eaf0',
     backdropQuality: 'normal',
     widgets: {},
     startup: 'newtab',
@@ -203,8 +206,9 @@ const LICENSE_ID = crypto.createHash('sha256')
   .slice(0, 12)
   .toUpperCase();
 
-function createWindow() {
-  win = new BrowserWindow({
+function createWindow(opts = {}) {
+  const extra = !!opts.extra;
+  const w = new BrowserWindow({
     width: uiState.w,
     height: uiState.h,
     minWidth: 640,
@@ -223,28 +227,38 @@ function createWindow() {
       sandbox: false
     }
   });
-  if (uiState.maximized) win.maximize();
-  win.once('ready-to-show', () => {
-    win.show();
+  if (!extra) win = w;
+  if (!extra && uiState.maximized) w.maximize();
+  w.once('ready-to-show', () => {
+    w.show();
     applyPerformance();
   });
-  win.loadFile(path.join(ROOT, 'ui', 'index.html'));
+  w.loadFile(path.join(ROOT, 'ui', 'index.html'));
 
   const remember = () => {
-    if (!win || win.isDestroyed() || win.isMinimized()) return;
-    uiState.maximized = win.isMaximized();
+    if (extra || !w || w.isDestroyed() || w.isMinimized()) return;
+    uiState.maximized = w.isMaximized();
     if (!uiState.maximized) {
-      const b = win.getBounds();
+      const b = w.getBounds();
       if (b.width > 300 && b.height > 200) Object.assign(uiState, { w: b.width, h: b.height });
     }
     writeJson(STATE_FILE, uiState);
   };
-  win.on('resize', remember);
-  win.on('move', remember);
-  win.on('closed', () => { win = null; });
+  w.on('resize', remember);
+  w.on('move', remember);
+  w.on('closed', () => { w = null; });
 
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url)) win.webContents.send('open-tab', url);
+  /* <webview> de köprüyü görsün: yeni sekme sayfası (newtab.html) sistem
+     değerlerini AB.sys üzerinden okur, aksi hâlde panel "—" kalıyordu. */
+  w.webContents.on('will-attach-webview', (_e, webPreferences) => {
+    webPreferences.preload = path.join(ROOT, 'preload.js');
+    webPreferences.contextIsolation = true;
+    webPreferences.nodeIntegration = false;
+    webPreferences.sandbox = false;
+  });
+
+  w.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) w.webContents.send('open-tab', url);
     else if (url && url !== 'about:blank') shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -463,14 +477,19 @@ ipcMain.handle('about:info', () => ({
 ipcMain.handle('app:open-external', (_e, url) => { shell.openExternal(url); return true; });
 ipcMain.handle('app:copy', (_e, text) => { clipboard.writeText(String(text || '')); return true; });
 ipcMain.handle('app:quit', () => { app.quit(); return true; });
-ipcMain.handle('win:minimize', () => { win && win.minimize(); return true; });
-ipcMain.handle('win:maximize', () => {
-  if (!win) return false;
-  if (win.isMaximized()) win.unmaximize();
-  else win.maximize();
-  return win.isMaximized();
+/* Yeni pencere: aynı arayüz, ayrı süreç */
+ipcMain.handle('app:new-window', () => { createWindow({ extra: true }); return true; });
+/* Hangi pencereden geliyorsa o pencere: ikinci pencerede de düğmeler doğru çalışsın */
+const from = e => (e && e.sender ? BrowserWindow.fromWebContents(e.sender) : win);
+ipcMain.handle('win:minimize', e => { const w = from(e); if (w) w.minimize(); return true; });
+ipcMain.handle('win:maximize', e => {
+  const w = from(e);
+  if (!w) return false;
+  if (w.isMaximized()) w.unmaximize();
+  else w.maximize();
+  return w.isMaximized();
 });
-ipcMain.handle('win:close', () => { win && win.close(); return true; });
+ipcMain.handle('win:close', e => { const w = from(e); if (w) w.close(); return true; });
 
 /* ---------------- uygulama ---------------- */
 app.whenReady().then(() => {

@@ -16,6 +16,9 @@
       <button class="newtab" id="btnNewTab" title="Yeni sekme (Ctrl+T)">+</button>
     </div>
 
+    <!-- pencereyi buradan tutup sürükleyebilirsin -->
+    <div class="titlebar-fill" id="titlebarFill" title="Pencereyi taşımak için tut ve sürükle"></div>
+
     <div class="winbtns">
       <button class="winbtn" id="btnMin" title="Küçült" aria-label="Küçült">
         <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" stroke-width="1.2"/></svg>
@@ -190,20 +193,34 @@
       <button class="modal-close" id="settingsClose" title="Kapat">✕</button>
       <h2>Ayarlar</h2>
 
-      <div class="quick" id="quickBar">
-        <button data-act="newtab">Yeni sekme</button>
-        <button data-act="private">Gizli sekme</button>
-        <button data-act="history">Geçmiş</button>
-        <button data-act="downloads">İndirilenler</button>
-        <button data-act="bookmarksPage">Yer imleri</button>
-        <button data-act="tabsPage">Sekmeler</button>
-        <button data-act="extensions">Uzantılar</button>
-        <button data-act="perf">Sistem paneli</button>
-        <button data-act="translate">Çevir</button>
-        <button data-act="about">Lisans</button>
-        <button data-act="profile">Hesap</button>
+      <!-- Hızlı işlemler: Chrome menüsündeki gibi üç büyük düğme -->
+      <div class="quick-actions" id="quickActions">
+        <button data-act="newtab"><span class="qa-ico">+</span><span>Yeni sekme</span></button>
+        <button data-act="newWindow"><span class="qa-ico">▣</span><span>Yeni pencere</span></button>
+        <button data-act="private"><span class="qa-ico">◐</span><span>Gizli mod</span></button>
       </div>
 
+      <!-- Bölümler: her biri kendi ayar sayfasını açar (Chrome'daki liste gibi) -->
+      <div class="setlist" id="setList">
+        <button class="setrow" data-act="history"><span class="si">🕘</span>Geçmiş<span class="kbd">Ctrl+H</span><span class="chev">›</span></button>
+        <button class="setrow" data-act="downloads"><span class="si">⬇</span>İndirilenler<span class="kbd">Ctrl+J</span><span class="chev">›</span></button>
+        <button class="setrow" data-act="bookmarksPage"><span class="si">☆</span>Yer imleri ve listeler<span class="chev">›</span></button>
+        <button class="setrow" data-act="tabsPage"><span class="si">▤</span>Sekmeler<span class="chev">›</span></button>
+        <button class="setrow" data-act="extensions"><span class="si">🧩</span>Uzantılar<span class="chev">›</span></button>
+        <button class="setrow" data-act="perf"><span class="si">📊</span>Sistem paneli<span class="chev">›</span></button>
+        <button class="setrow" data-act="translate"><span class="si">文A</span>Çeviri<span class="chev">›</span></button>
+        <button class="setrow" data-act="profile"><span class="si">👤</span>Hesap ve profil<span class="chev">›</span></button>
+        <button class="setrow" data-act="appearance"><span class="si">🎨</span>Görünüm ve kişiselleştirme<span class="chev">›</span></button>
+        <button class="setrow" data-act="about"><span class="si">ⓘ</span>Adowser hakkında<span class="chev">›</span></button>
+      </div>
+
+      <div class="setfoot" id="setFoot">
+        <button data-act="appearance">Ayarlar</button>
+        <button data-act="about">Yardım</button>
+        <button data-act="quit">Çıkış</button>
+      </div>
+
+      <div id="appearanceBox"></div>
       <h4>Arka plan (yeni sekme)</h4>
       <label class="row">Sahne
         <select id="setBackdrop">
@@ -233,8 +250,20 @@
           <option value="dark">Karanlık · ana tema</option>
           <option value="red">Kırmızı-beyaz · aydınlık</option>
           <option value="orange">Turuncu · karanlık</option>
+          <option value="custom">Kendi temam · renkleri sen seç</option>
         </select>
       </label>
+      <div class="line custom-theme" id="customThemeBox" hidden>
+        <label class="line">Vurgu rengi
+          <input id="setAccent" type="color" value="#e11d2e" />
+        </label>
+        <label class="line">Arka plan
+          <input id="setBg" type="color" value="#0d0e12" />
+        </label>
+        <label class="line">Yazı rengi
+          <input id="setFg" type="color" value="#e8eaf0" />
+        </label>
+      </div>
 
       <h4>Başlangıç</h4>
       <label class="line">Açılışta
@@ -282,6 +311,13 @@
       </label>
 
       <p class="tiny">Adnan Browser <span id="setVer"></span> · Chromium gömülü. Yer imlerin, geçmişin ve kasan bu cihazda kalır — hesap senkronizasyonu yok.</p>
+
+      <!-- Ayarlar anında uygulanmaz: önce seçersin, Uygula'ya basınca çalışır -->
+      <div class="settings-apply">
+        <span class="apply-note" id="applyNote">Değişiklikler Uygula'ya basınca geçerli olur</span>
+        <button class="btn ghost" id="btnSettingsReset" type="button">Geri al</button>
+        <button class="btn primary" id="btnSettingsApply" type="button">Uygula</button>
+      </div>
     </div>
   </div>
 

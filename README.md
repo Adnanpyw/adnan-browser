@@ -3,6 +3,23 @@
 Chromium gömülü masaüstü tarayıcı. Sekmeler, adres çubuğu, yer imleri, şifre kasası,
 reklam engelleyici, indirilenler, geçmiş, gizli sekme, çeviri ve sistem paneli.
 
+
+## v0.5.0 — Chrome tarzı ayarlar menüsü
+
+- **Ayarlar menüsü yenilendi:** üç büyük düğme (Yeni sekme · Yeni pencere · Gizli mod),
+  altında her biri kendi bölümünü açan liste: Geçmiş, İndirilenler, Yer imleri, Sekmeler,
+  Uzantılar, Sistem paneli, Çeviri, Hesap, **Görünüm ve kişiselleştirme**, Hakkında.
+  En altta `Ayarlar · Yardım · Çıkış`.
+- **Uygula düğmesi:** tema, çözünürlük, arka plan, performans gibi seçimler artık anında
+  yazılmıyor; altta **Uygula / Geri al** var. Yeni sekme açmana gerek yok.
+- **Kendi temanı yap:** Ayarlar → Tema → *Kendi temam*; vurgu, arka plan ve yazı rengini seç.
+- **Görünüm seçenekleri:** yer imleri şeridi, kalkan ve çeviri düğmeleri, kompakt/yuvarlak
+  sekmeler, arka plan animasyon hızı.
+- **Kendi müziğin:** yeni sekmedeki Müzik kartından dosya seç (cihazda saklanır).
+- **Klavye sesi** daha tok ve duyulur (iki katmanlı tık).
+- **Yeni pencere** gerçekten ayrı pencere açıyor; pencere düğmeleri hangi penceredeyse onu yönetiyor.
+- **Pencereyi sürükleme:** başlık çubuğunun boş alanından tutup taşıyabilirsin.
+
 ## ⬇️ İndir ve kur (Windows 64-bit)
 
 **[Adnan-Browser-Setup-0.3.4.exe — doğrudan indir](https://github.com/Adnanpyw/adnan-browser/releases/latest/download/Adnan-Browser-Setup-0.3.4.exe)** (~116 MB)

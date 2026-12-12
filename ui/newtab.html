@@ -38,7 +38,8 @@
     }
     .dash-card h3 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; margin-bottom: 12px; }
     /* yapılacaklar + not + müzik + durum: aynı sütunda, ferah */
-    .dash-card[data-widget="music"], .dash-card[data-widget="status"] { display: none; }
+    .dash-card[data-widget="status"] { display: none; }
+    .dash-music { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
     /* iki kart yan yana: Sistem + Yapılacaklar, sonra Not tam genişlik */
     .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .dash-card[data-widget="note"] { grid-column: 1 / -1; }
@@ -89,9 +90,15 @@
           </section>
 
           <section class="dash-card" data-widget="music">
-            <h3>Chill müzik</h3>
-            <p class="dash-muted">Tarayıcının içinde üretilir, dosya indirmez.</p>
-            <button class="dash-btn" id="dashMusicBtn">▶ Çal</button>
+            <h3>Müzik</h3>
+            <p class="dash-muted">Kendi müziğini ekle — dosya cihazında saklanır.</p>
+            <div class="dash-music">
+              <button class="dash-btn" id="dashMusicPick">Dosya seç</button>
+              <button class="dash-btn" id="dashMusicOwnPlay">▶ Çal</button>
+              <button class="dash-btn ghost" id="dashMusicClear">Kaldır</button>
+            </div>
+            <p class="dash-muted" id="dashMusicName">Henüz müzik seçilmedi</p>
+            <input id="dashMusicFile" type="file" accept="audio/*" hidden />
           </section>
 
           <section class="dash-card" data-widget="status">

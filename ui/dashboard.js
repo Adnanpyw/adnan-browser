@@ -17,9 +17,8 @@
     { t: 'Google', u: 'https://www.google.com', i: 'G' },
     { t: 'YouTube', u: 'https://www.youtube.com', i: '▶' },
     { t: 'GitHub', u: 'https://github.com/Adnanpyw', i: '⌥' },
-    { t: 'Gmail', u: 'https://mail.google.com', i: '✉' },
     { t: 'AİDO', u: 'https://adnanpyw.github.io/aido-music/', i: '♪' },
-    { t: 'Wikipedia', u: 'https://tr.wikipedia.org', i: 'W' }
+    { t: 'Adnan Devs', u: 'https://adnanpyw.github.io/Adnan-Devs/', i: 'A' }
   ];
 
   function read(key, fallback) {
@@ -40,6 +39,14 @@
 
   let widgets = Object.assign({}, DEFAULT_WIDGETS, read(LS.widgets, {}));
   let links = read(LS.links, DEFAULT_LINKS);
+  /* Kaldırılan kısayollar eski kayıttan da düşsün; yeni varsayılanlar eklensin */
+  if (Array.isArray(links)) {
+    const REMOVED = ['https://mail.google.com', 'https://tr.wikipedia.org'];
+    links = links.filter(l => l && !REMOVED.includes(l.u));
+    DEFAULT_LINKS.forEach(dl => {
+      if (!links.some(l => l && l.u === dl.u)) links.push(dl);
+    });
+  }
   let todos = read(LS.todos, []);
   let backdrop = null;
 
@@ -256,6 +263,57 @@
     ta.addEventListener('input', () => write(LS.note, ta.value));
   }
 
+  /* ---------------- kendi müziğin ---------------- */
+  const MUSIC_KEY = 'ab.myMusic';
+  let ownAudio = null;
+
+  function bindOwnMusic() {
+    const btn = $('dashMusicPick');
+    const file = $('dashMusicFile');
+    const name = $('dashMusicName');
+    const clear = $('dashMusicClear');
+    if (!btn || !file) return;
+
+    const saved = read(MUSIC_KEY, null);
+    if (saved && saved.data && name) name.textContent = saved.name || 'Seçtiğin müzik';
+
+    btn.addEventListener('click', () => file.click());
+    file.addEventListener('change', () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      if (f.size > 12 * 1024 * 1024) {
+        if (name) name.textContent = 'Dosya çok büyük (en fazla 12 MB)';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        write(MUSIC_KEY, { name: f.name, data: reader.result });
+        if (name) name.textContent = f.name;
+        playOwn();
+      };
+      reader.readAsDataURL(f);
+    });
+
+    function playOwn() {
+      const m = read(MUSIC_KEY, null);
+      if (!m || !m.data) return;
+      try {
+        if (ownAudio) { ownAudio.pause(); ownAudio = null; }
+        ownAudio = new Audio(m.data);
+        ownAudio.loop = true;
+        ownAudio.volume = 0.5;
+        ownAudio.play();
+      } catch { /* çalınamadı */ }
+    }
+    const ownBtn = $('dashMusicOwnPlay');
+    if (ownBtn) ownBtn.addEventListener('click', playOwn);
+    if (clear) clear.addEventListener('click', () => {
+      write(MUSIC_KEY, null);
+      if (ownAudio) { ownAudio.pause(); ownAudio = null; }
+      if (name) name.textContent = 'Henüz müzik seçilmedi';
+    });
+  }
+
   /* ---------------- arka plan ---------------- */
   function applyBackdrop(cfg) {
     const canvas = $('dashCanvas');
@@ -345,6 +403,7 @@
     renderTodos();
     bindTodoForm();
     bindNote();
+    bindOwnMusic();
     bindMusic();
     applyWidgets();
     loadStats();
