@@ -17,9 +17,15 @@
     </div>
 
     <div class="winbtns">
-      <button class="winbtn" id="btnMin" title="Küçült">–</button>
-      <button class="winbtn" id="btnMax" title="Büyüt">□</button>
-      <button class="winbtn close" id="btnClose" title="Kapat">✕</button>
+      <button class="winbtn" id="btnMin" title="Küçült" aria-label="Küçült">
+        <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button class="winbtn" id="btnMax" title="Büyüt" aria-label="Büyüt">
+        <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="0.6" y="0.6" width="8.8" height="8.8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button class="winbtn close" id="btnClose" title="Kapat" aria-label="Kapat">
+        <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0.6 0.6l8.8 8.8M9.4 0.6L0.6 9.4" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
     </div>
   </div>
 
@@ -264,6 +270,7 @@
           <option value="waves">Dalgalar</option>
           <option value="matrix">Kod Yağmuru</option>
           <option value="aurora-red">Ateş Hattı</option>
+          <option value="bullet">Mermi &amp; Kan</option>
           <option value="none">Kapalı (düz renk)</option>
         </select>
       </label>

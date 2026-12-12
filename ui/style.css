@@ -260,13 +260,25 @@ body {
 }
 .newtab:hover { background: var(--accent-soft); color: var(--accent); }
 
-.winbtns { display: flex; -webkit-app-region: no-drag; }
-.winbtn {
-  width: 44px; height: var(--tabbar-h); border: none; background: transparent;
-  color: var(--text); font-size: 13px; cursor: pointer;
+.winbtns {
+  display: flex; align-items: stretch; height: var(--tabbar-h);
+  margin-left: auto; flex: none;
+  -webkit-app-region: no-drag;
+  position: relative; z-index: 20;
 }
-.winbtn:hover { background: var(--accent-soft); }
-.winbtn.close:hover { background: var(--accent); color: var(--on-accent); }
+.winbtn {
+  width: 46px; height: var(--tabbar-h);
+  display: grid; place-items: center;
+  border: none; background: transparent;
+  color: var(--text); cursor: pointer;
+  -webkit-app-region: no-drag;
+  transition: background .12s, color .12s;
+}
+.winbtn svg { pointer-events: none; display: block; }
+.winbtn:hover { background: rgba(255, 255, 255, .12); }
+.winbtn:active { background: rgba(255, 255, 255, .2); }
+.winbtn.close:hover { background: #e81123; color: #fff; }
+.winbtn.close:active { background: #f1707a; color: #fff; }
 
 /* ---------------- araç çubuğu ---------------- */
 .toolbar {

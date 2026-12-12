@@ -175,6 +175,68 @@
           gl_FragColor = vec4(col * 0.85, 1.0);
         }`
     },
+    'bullet': {
+      name: 'Mermi & Kan',
+      body: `
+        // Ekranın içinde seken mermiler: her mermi kendi yönünde gider, kenara
+        // çarpınca seker, ara sıra kan lekesi bırakır. Hepsi shader içinde,
+        // CPU'ya yük binmez.
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        float sdSeg(vec2 p, vec2 a, vec2 b){
+          vec2 pa = p - a, ba = b - a;
+          float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+          return length(pa - ba * h);
+        }
+        // sekme: ucgen dalgasi
+        float bounce(float x){ float f = fract(x); return f < 0.5 ? f * 2.0 : 2.0 - f * 2.0; }
+        void main(){
+          vec2 uv = gl_FragCoord.xy / u_res.xy;
+          float ar = u_res.x / u_res.y;
+          vec2 p = vec2(uv.x * ar, uv.y);
+          float t = u_time;
+
+          // arka plan: koyu, hafif kirmizi vinyet
+          vec3 col = vec3(0.045, 0.012, 0.015);
+          col += vec3(0.14, 0.01, 0.02) * smoothstep(0.9, 0.0, length(p - vec2(ar * 0.5, 0.5)));
+
+          // kan sicramalari (sabit yerlerde, cok hafif nefes alir)
+          for (int i = 0; i < 9; i++) {
+            float fi = float(i);
+            vec2 c = vec2(hash(vec2(fi, 1.0)) * ar, hash(vec2(fi, 7.0)));
+            float r = 0.012 + hash(vec2(fi, 3.0)) * 0.03;
+            float d = length(p - c);
+            float splat = smoothstep(r, r * 0.2, d) * (0.55 + 0.15 * sin(t * 0.6 + fi));
+            col += vec3(0.62, 0.03, 0.05) * splat;
+          }
+
+          // mermiler
+          for (int i = 0; i < 5; i++) {
+            float fi = float(i);
+            float sp = 0.32 + hash(vec2(fi, 11.0)) * 0.5;
+            float phase = hash(vec2(fi, 5.0)) * 6.2831;
+            // yatay: ekran icinde ileri geri, dikey: hafif egik
+            float x = bounce(t * sp + phase) * ar;
+            float y = 0.18 + hash(vec2(fi, 2.0)) * 0.64 + 0.12 * sin(t * sp * 1.3 + phase);
+            vec2 head = vec2(x, y);
+            // yon: bounce'un turevi
+            float dir = fract(t * sp + phase) < 0.5 ? 1.0 : -1.0;
+            vec2 tail = head - vec2(dir * 0.12, 0.0);
+            float d = sdSeg(p, tail, head);
+            float glow = smoothstep(0.006, 0.0, d);
+            float trail = smoothstep(0.022, 0.0, d) * 0.35;
+            col += vec3(1.0, 0.85, 0.55) * glow * 1.6;
+            col += vec3(1.0, 0.35, 0.15) * trail;
+
+            // sicrama: mermi ekranin ortasina yaklasinca kucuk kan
+            float hit = smoothstep(0.55, 0.0, abs(y - 0.5)) * smoothstep(0.5, 0.0, abs(x - ar * 0.5));
+            col += vec3(0.75, 0.02, 0.04) * hit * 0.12;
+          }
+
+          // film grain
+          col += (hash(gl_FragCoord.xy + fract(t)) - 0.5) * 0.03;
+          gl_FragColor = vec4(col, 1.0);
+        }`
+    },
     'aurora-red': {
       name: 'Ateş Hattı',
       body: `

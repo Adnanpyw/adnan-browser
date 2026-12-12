@@ -37,6 +37,17 @@ public class Win {
     keybd_event(vk, 0, 2, 0);
   }
 
+  /* Yazma: WM_CHAR ile her karakteri pencereye gonderir (unicode). */
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+
+  public static void TypeText(IntPtr h, string text) {
+    foreach (char c in text) {
+      PostMessage(h, 0x0102, (IntPtr)c, IntPtr.Zero);
+      System.Threading.Thread.Sleep(25);
+    }
+  }
+
   public static void Click(int x, int y) {
     SetCursorPos(x, y);
     System.Threading.Thread.Sleep(200);
