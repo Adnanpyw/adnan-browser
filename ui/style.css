@@ -246,13 +246,14 @@ body {
   display: flex;
   align-items: flex-end;
   gap: 6px;
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: calc(100% - 220px);
+  /* sekmeler sol üstte her zaman görünür: boşken de şerit yer kaplar */
+  flex: 1 1 auto;
+  min-width: 260px;
+  max-width: none;
   height: 100%;
   -webkit-app-region: no-drag;
 }
-.tabs { flex: 0 1 auto; min-width: 0; }
+.tabs { flex: 0 1 auto; min-width: 0; display: flex; }
 .newtab {
   width: 28px; height: 28px; border-radius: 9px; margin-bottom: 4px; flex: none;
   border: none; background: transparent; color: var(--text);

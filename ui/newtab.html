@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; script-src 'self' 'unsafe-inline'" />
+  <title>Yeni sekme — Adowser</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Yeni sekme sayfası: sade, ortalanmış, Google sadeliğinde */
+    html, body { overflow-y: auto; overflow-x: hidden; height: 100%; }
+    body { background: #0d0e12; }
+    .startpage { position: relative; min-height: 100vh; }
+    .dash-canvas, .dash-scrim { position: fixed; }
+    .dash {
+      max-width: 620px; margin: 0 auto;
+      padding: 13vh 24px 48px;
+      display: flex; flex-direction: column; gap: 22px;
+    }
+    .dash-head { text-align: center; margin-bottom: 4px; }
+    .dash-greet { font-size: 13px; letter-spacing: .18em; opacity: .55; }
+    .dash-brand {
+      font-size: clamp(44px, 7vw, 74px); font-weight: 600; letter-spacing: -.03em;
+      margin: 6px 0 4px; line-height: 1;
+    }
+    .dash-date { font-size: 13px; opacity: .5; }
+    .dash-search { height: 54px; border-radius: 27px; padding: 0 20px; gap: 12px; }
+    .dash-search input { font-size: 15px; }
+    .dash-links { justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .dlink { border-radius: 12px; padding: 9px 14px; }
+    /* kutular: tek sütun, sade çizgi, cam yok */
+    .dash-grid {
+      display: flex; flex-direction: column; gap: 10px;
+      grid-template-columns: none; margin-top: 6px;
+    }
+    .dash-card {
+      background: rgba(255,255,255,.028); border: 1px solid rgba(255,255,255,.07);
+      border-radius: 14px; padding: 16px 18px; backdrop-filter: none;
+    }
+    .dash-card h3 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .6; margin-bottom: 12px; }
+    /* yapılacaklar + not + müzik + durum: aynı sütunda, ferah */
+    .dash-card[data-widget="music"], .dash-card[data-widget="status"] { display: none; }
+    /* iki kart yan yana: Sistem + Yapılacaklar, sonra Not tam genişlik */
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .dash-card[data-widget="note"] { grid-column: 1 / -1; }
+    @media (max-width: 640px) { .dash-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="startpage" id="startPage">
+      <canvas class="dash-canvas" id="dashCanvas"></canvas>
+      <div class="dash-scrim"></div>
+      <div class="dash">
+        <header class="dash-head" data-widget="clock">
+          <h1 class="dash-brand" id="dashBrand">Adowser</h1>
+          <div class="dash-date" id="dashDate">—</div>
+        </header>
+
+        <form class="dash-search" id="startForm">
+          <span class="dash-search-icon">⌕</span>
+          <input id="startInput" type="text" placeholder="Ara ya da adres yaz — Enter" autocomplete="off" />
+        </form>
+
+        <section class="dash-links" id="dashLinks" data-widget="links"></section>
+
+        <div class="dash-grid">
+          <section class="dash-card" data-widget="stats">
+            <h3>Sistem</h3>
+            <div class="dash-stat"><span>İşlemci</span><b id="stCpu">—</b></div>
+            <div class="dash-bar"><i id="barCpu"></i></div>
+            <div class="dash-stat"><span>Bellek</span><b id="stMem">—</b></div>
+            <div class="dash-bar"><i id="barMem"></i></div>
+            <div class="dash-stat"><span>RAM</span><b id="stRam">—</b></div>
+            <div class="dash-stat"><span>Ekran kartı</span><b id="stGpu">—</b></div>
+            <div class="dash-stat"><span>Açık kalma</span><b id="stUp">—</b></div>
+          </section>
+
+          <section class="dash-card" data-widget="todo">
+            <h3>Yapılacaklar <small id="dashTodoCount"></small></h3>
+            <div class="dash-todos" id="dashTodos"></div>
+            <form id="dashTodoForm" class="dash-add">
+              <input id="dashTodoInput" type="text" placeholder="Görev ekle…" autocomplete="off" />
+              <button type="submit">+</button>
+            </form>
+          </section>
+
+          <section class="dash-card" data-widget="note">
+            <h3>Not</h3>
+            <textarea id="dashNote" placeholder="Aklındakini buraya yaz — otomatik kaydedilir."></textarea>
+          </section>
+
+          <section class="dash-card" data-widget="music">
+            <h3>Chill müzik</h3>
+            <p class="dash-muted">Tarayıcının içinde üretilir, dosya indirmez.</p>
+            <button class="dash-btn" id="dashMusicBtn">▶ Çal</button>
+          </section>
+
+          <section class="dash-card" data-widget="status">
+            <h3>Durum</h3>
+            <p class="dash-muted" id="startNote">Reklam engelleyici açık · Şifre kasası cihazında şifreli</p>
+            <p class="dash-muted">Sürüm 0.3.1 · Chromium gömülü · Veriler cihazda</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- sistem paneli -->
+  <aside class="perf" id="perfPanel" hidden>
+    <header>
+      <h3>Bilgisayar durumu</h3>
+      <button class="x" id="perfClose" title="Kapat">✕</button>
+    </header>
+    <div class="gauge">
+      <div class="gauge-row"><span>İşlemci</span><b id="gCpu">—</b></div>
+      <div class="bar"><i id="bCpu"></i></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-row"><span>Bellek (RAM)</span><b id="gMem">—</b></div>
+      <div class="bar"><i id="bMem"></i></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-row"><span>Disk</span><b id="gDisk">—</b></div>
+      <div class="bar"><i id="bDisk"></i></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-row"><span>Ekran kartı</span><b id="gGpu">—</b></div>
+      <div class="bar"><i id="bGpu"></i></div>
+    </div>
+    <p class="tiny" id="perfInfo"></p>
+    <label class="line">Performans modu
+      <select id="perfMode">
+        <option value="balanced">Dengeli</option>
+        <option value="max">En yüksek hız</option>
+        <option value="ultra">Ultra (en yüksek grafik)</option>
+      </select>
+    </label>
+  </aside>
+
+  <!-- panel: geçmiş / indirilenler / uzantılar / sekmeler / yer imleri -->
+  <div class="modal" id="panelModal" hidden>
+    <div class="modal-card wide-card">
+      <button class="modal-close" id="panelClose" title="Kapat">✕</button>
+      <h2 id="panelTitle">Panel</h2>
+      <!-- uzantı formunun alanları panel açılınca app.js tarafından buraya kurulur -->
+      <template id="extFormTpl">
+        <label>Ad<input id="exName" placeholder="Örn. YouTube koyu tema" /></label>
+        <label>Site (adres parçası)<input id="exMatch" placeholder="youtube.com" /></label>
+        <label>Betik (JavaScript)<textarea id="exCode" rows="4"></textarea></label>
+      </template>
+      <div class="panel-actions" id="panelActions"></div>
+      <div id="panelBody" class="panel-body"></div>
+    </div>
+  </div>
+
+  <!-- çeviri -->
+  <div class="modal" id="translateModal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="translateClose" title="Kapat">✕</button>
+      <h2>Çeviri</h2>
+      <p class="modal-sub">Seçtiğin metni ya da sayfanın tamamını çevirir.</p>
+      <label class="line">Hedef dil
+        <select id="trTo">
+          <option value="tr">Türkçe</option>
+          <option value="en">İngilizce</option>
+          <option value="de">Almanca</option>
+          <option value="fr">Fransızca</option>
+          <option value="ar">Arapça</option>
+          <option value="ru">Rusça</option>
+          <option value="es">İspanyolca</option>
+        </select>
+      </label>
+      <textarea id="trIn" rows="4" placeholder="Metni buraya yapıştır"></textarea>
+      <div class="row">
+        <button class="btn primary" id="trGo">Çevir</button>
+        <button class="btn" id="trPage">Sayfayı çevir</button>
+      </div>
+      <textarea id="trOut" rows="5" readonly placeholder="Çeviri burada görünür"></textarea>
+      <p class="err" id="trErr"></p>
+    </div>
+  </div>
+
+  <!-- şifre kasası -->
+  <div class="modal" id="vaultModal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="vaultClose" title="Kapat">✕</button>
+      <h2>Şifre kasası</h2>
+      <p class="modal-sub" id="vaultSub">Parolaların cihazında AES-256 ile şifreli saklanır. Ana parolanı kimseye verme — unutursan geri alınamaz.</p>
+
+      <div id="vaultLocked">
+        <form id="vaultForm">
+          <label>Ana parola<input id="vaultMaster" type="password" autocomplete="new-password" /></label>
+          <div class="row">
+            <button class="btn primary" id="vaultSubmit" type="submit">Aç</button>
+            <button class="btn" id="vaultCreateBtn" type="button" hidden>Kasa oluştur</button>
+          </div>
+        </form>
+        <p class="err" id="vaultErr"></p>
+      </div>
+
+      <div id="vaultOpen" hidden>
+        <form id="entryForm" class="entry-form">
+          <label>Site<input id="enSite" placeholder="ornek.com" required /></label>
+          <label>Kullanıcı<input id="enUser" placeholder="eposta@ornek.com" /></label>
+          <label>Şifre<input id="enPass" type="password" required /></label>
+          <button class="btn primary" type="submit">Ekle</button>
+        </form>
+        <div class="vault-list" id="vaultList"></div>
+        <button class="btn wide" id="vaultLockBtn" type="button">Kasayı kilitle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- hesap / kayıt -->
+  <div class="modal" id="accountModal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="accountClose" title="Kapat">✕</button>
+      <h2>Hesap</h2>
+      <p class="modal-sub">Hesap bu bilgisayarda tutulur; parola kullanılmaz. Yer imlerin, geçmişin ve kasan bu hesapla ilişkilidir.</p>
+      <form id="accountForm">
+        <label>Ad<input id="acName" placeholder="Adın" /></label>
+        <label>E-posta<input id="acMail" type="email" placeholder="ornek@eposta.com" /></label>
+        <button class="btn primary" type="submit">Kaydet</button>
+      </form>
+      <p class="ok" id="acOk"></p>
+      <div class="profile-card" id="acCard" hidden>
+        <div class="avatar" id="acAvatar">A</div>
+        <div id="acWho"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ayarlar -->
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal-card wide-card">
+      <button class="modal-close" id="settingsClose" title="Kapat">✕</button>
+      <h2>Ayarlar</h2>
+
+      <div class="quick" id="quickBar">
+        <button data-act="newtab">Yeni sekme</button>
+        <button data-act="private">Gizli sekme</button>
+        <button data-act="history">Geçmiş</button>
+        <button data-act="downloads">İndirilenler</button>
+        <button data-act="bookmarksPage">Yer imleri</button>
+        <button data-act="tabsPage">Sekmeler</button>
+        <button data-act="extensions">Uzantılar</button>
+        <button data-act="perf">Sistem paneli</button>
+        <button data-act="translate">Çevir</button>
+        <button data-act="about">Lisans</button>
+        <button data-act="profile">Hesap</button>
+      </div>
+
+      <h4>Arka plan (yeni sekme)</h4>
+      <label class="row">Sahne
+        <select id="setBackdrop">
+          <option value="aurora">Kuzey Işıkları</option>
+          <option value="nebula">Nebula</option>
+          <option value="mesh">Akışkan Renk</option>
+          <option value="grid">Neon Izgara</option>
+          <option value="particles">Parçacık Ağı</option>
+          <option value="waves">Dalgalar</option>
+          <option value="matrix">Kod Yağmuru</option>
+          <option value="aurora-red">Ateş Hattı</option>
+          <option value="bullet">Mermi &amp; Kan</option>
+          <option value="none">Kapalı (düz renk)</option>
+        </select>
+      </label>
+      <label class="row">Kalite
+        <select id="setBackdropQuality">
+          <option value="low">Hızlı (yarım çözünürlük)</option>
+          <option value="normal">Dengeli</option>
+          <option value="ultra">Ultra — 4K keskinlik</option>
+        </select>
+      </label>
+
+      <h4>Görünüm</h4>
+      <label class="line">Tema
+        <select id="setTheme">
+          <option value="dark">Karanlık · ana tema</option>
+          <option value="red">Kırmızı-beyaz · aydınlık</option>
+          <option value="orange">Turuncu · karanlık</option>
+        </select>
+      </label>
+
+      <h4>Başlangıç</h4>
+      <label class="line">Açılışta
+        <select id="setStartup">
+          <option value="newtab">Yeni sekme</option>
+          <option value="home">Ana sayfa</option>
+          <option value="continue">Kaldığım sekmeler</option>
+        </select>
+      </label>
+      <label class="line">Ana sayfa
+        <input id="setHome" />
+      </label>
+      <label class="line">Arama motoru
+        <select id="setSearch">
+          <option value="google">Google</option>
+          <option value="duckduckgo">DuckDuckGo</option>
+          <option value="bing">Bing</option>
+          <option value="yandex">Yandex</option>
+        </select>
+      </label>
+
+      <h4>Gizlilik</h4>
+      <label class="line switch">Reklam engelleyici
+        <input id="setAds" type="checkbox" />
+      </label>
+
+      <h4>Ses ve ortam</h4>
+      <label class="line switch">Klavye tuş sesi
+        <input id="setKeySound" type="checkbox" />
+      </label>
+      <label class="line switch">Arka plan chill müzik
+        <input id="setChill" type="checkbox" />
+      </label>
+      <label class="line">Müzik ses seviyesi
+        <input id="setChillVol" type="range" min="0" max="100" step="5" />
+      </label>
+
+      <h4>Performans</h4>
+      <label class="line">Mod
+        <select id="setPerf">
+          <option value="balanced">Dengeli — normal kullanım</option>
+          <option value="max">En yüksek hız — arka plan sekmeleri kısıtlı</option>
+          <option value="ultra">Ultra — tüm sekmeler tam güç, en yüksek grafik</option>
+        </select>
+      </label>
+
+      <p class="tiny">Adnan Browser <span id="setVer"></span> · Chromium gömülü. Yer imlerin, geçmişin ve kasan bu cihazda kalır — hesap senkronizasyonu yok.</p>
+    </div>
+  </div>
+
+  <!-- hakkında / lisans -->
+  <div class="modal" id="aboutModal" hidden>
+    <div class="modal-card wide-card">
+      <button class="modal-close" id="aboutClose" title="Kapat">✕</button>
+      <h2>Adnan Browser <span class="badge" id="abVer"></span></h2>
+      <p class="modal-sub">Lisans sertifikası — bu kopya bu bilgisayara kayıtlıdır.</p>
+      <div class="cert" id="cert">
+        <div class="cert-head">
+          <span class="cert-mark">A</span>
+          <div>
+            <div class="cert-title">Adnan Browser — Kullanım Lisansı</div>
+            <div class="cert-sub">MIT Lisansı · Sürüm <span id="certVer"></span></div>
+          </div>
+        </div>
+        <dl class="cert-grid">
+          <dt>Lisans kimliği</dt><dd id="certId"></dd>
+          <dt>Sahibi</dt><dd id="certOwner">Adnanpyw</dd>
+          <dt>Geçerlilik</dt><dd>Süresiz · bu cihaz</dd>
+          <dt>Platform</dt><dd id="certPlat"></dd>
+        </dl>
+        <p class="cert-note">Bu yazılım MIT lisansıyla "olduğu gibi" sunulur; garanti verilmez. Kaynak kodu
+          <a href="#" id="certRepo">github.com/Adnanpyw/adnan-browser</a> adresinde herkese açıktır.</p>
+        <div class="cert-foot">
+          <span id="certDate"></span>
+          <span class="sign">— Adnanpyw</span>
+        </div>
+      </div>
+
+      <h4>Bileşen lisansları</h4>
+      <div class="lic" id="licList"></div>
+      <button class="btn" id="licCopy">Lisans metnini kopyala</button>
+    </div>
+  </div>
+
+  <audio id="uiClick" preload="none"></audio>
+  
+  
+  <script src="app.js"></script>
+  <script src="backdrop.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

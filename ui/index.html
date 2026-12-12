@@ -54,65 +54,50 @@
   <div class="bookmarks" id="bookmarks"></div>
 
   <!-- sekmelerin yaşadığı alan -->
-  <div class="views" id="views">
-    <div class="startpage" id="startPage">
-      <canvas class="dash-canvas" id="dashCanvas"></canvas>
-      <div class="dash-scrim"></div>
-      <div class="dash">
-        <header class="dash-head" data-widget="clock">
-          <div class="dash-greet" id="dashGreet">İyi günler</div>
-          <h1 class="dash-brand" id="dashBrand">Adowser</h1>
-          <div class="dash-date" id="dashDate">—</div>
-        </header>
+    <!-- sürükleme çubuğu -->
+  <div class="titlebar">
+    <div class="brand"><span class="brand-mark">A</span><span class="brand-name">Adnan</span></div>
 
-        <form class="dash-search" id="startForm">
-          <span class="dash-search-icon">⌕</span>
-          <input id="startInput" type="text" placeholder="Ara ya da adres yaz — Enter" autocomplete="off" />
-        </form>
+    <div class="tabstrip">
+      <div class="tabs" id="tabs"></div>
+      <button class="newtab" id="btnNewTab" title="Yeni sekme (Ctrl+T)">+</button>
+    </div>
 
-        <section class="dash-links" id="dashLinks" data-widget="links"></section>
-
-        <div class="dash-grid">
-          <section class="dash-card" data-widget="stats">
-            <h3>Sistem</h3>
-            <div class="dash-stat"><span>İşlemci</span><b id="stCpu">—</b></div>
-            <div class="dash-bar"><i id="barCpu"></i></div>
-            <div class="dash-stat"><span>Bellek</span><b id="stMem">—</b></div>
-            <div class="dash-bar"><i id="barMem"></i></div>
-            <div class="dash-stat"><span>RAM</span><b id="stRam">—</b></div>
-            <div class="dash-stat"><span>Ekran kartı</span><b id="stGpu">—</b></div>
-            <div class="dash-stat"><span>Açık kalma</span><b id="stUp">—</b></div>
-          </section>
-
-          <section class="dash-card" data-widget="todo">
-            <h3>Yapılacaklar <small id="dashTodoCount"></small></h3>
-            <div class="dash-todos" id="dashTodos"></div>
-            <form id="dashTodoForm" class="dash-add">
-              <input id="dashTodoInput" type="text" placeholder="Görev ekle…" autocomplete="off" />
-              <button type="submit">+</button>
-            </form>
-          </section>
-
-          <section class="dash-card" data-widget="note">
-            <h3>Not</h3>
-            <textarea id="dashNote" placeholder="Aklındakini buraya yaz — otomatik kaydedilir."></textarea>
-          </section>
-
-          <section class="dash-card" data-widget="music">
-            <h3>Chill müzik</h3>
-            <p class="dash-muted">Tarayıcının içinde üretilir, dosya indirmez.</p>
-            <button class="dash-btn" id="dashMusicBtn">▶ Çal</button>
-          </section>
-
-          <section class="dash-card" data-widget="status">
-            <h3>Durum</h3>
-            <p class="dash-muted" id="startNote">Reklam engelleyici açık · Şifre kasası cihazında şifreli</p>
-            <p class="dash-muted">Sürüm 0.3 · Chromium gömülü · Veriler cihazda</p>
-          </section>
-        </div>
-      </div>
+    <div class="winbtns">
+      <button class="winbtn" id="btnMin" title="Küçült" aria-label="Küçült">
+        <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button class="winbtn" id="btnMax" title="Büyüt" aria-label="Büyüt">
+        <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="0.6" y="0.6" width="8.8" height="8.8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button class="winbtn close" id="btnClose" title="Kapat" aria-label="Kapat">
+        <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0.6 0.6l8.8 8.8M9.4 0.6L0.6 9.4" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
     </div>
   </div>
+
+  <!-- adres çubuğu -->
+  <div class="toolbar">
+    <button class="nav" id="btnBack" title="Geri (Alt+Sol)">←</button>
+    <button class="nav" id="btnFwd" title="İleri (Alt+Sağ)">→</button>
+    <button class="nav" id="btnReload" title="Yenile (F5)">⟳</button>
+    <button class="nav" id="btnHome" title="Ana sayfa">⌂</button>
+
+    <form class="omnibox" id="omniForm" autocomplete="off">
+      <span class="lock" id="omniLock" hidden>🔒</span>
+      <input id="omni" type="text" placeholder="Ara veya adres yaz" spellcheck="false" />
+      <button class="star" id="btnStar" type="button" title="Yer imi (Ctrl+D)">☆</button>
+    </form>
+
+    <button class="nav" id="btnTranslate" title="Sayfayı çevir">文A</button>
+    <button class="nav" id="btnShield" title="Reklam engelleyici">🛡</button>
+    <button class="nav" id="btnVault" title="Şifre kasası (Ctrl+Shift+P)">🔑</button>
+    <button class="nav" id="btnPerf" title="Sistem paneli">📊</button>
+    
+    <button class="nav" id="btnSettings" title="Ayarlar">⚙</button>
+  </div>
+
+<div class="views" id="views"></div>
 
   <!-- sistem paneli -->
   <aside class="perf" id="perfPanel" hidden>
@@ -378,5 +363,3 @@
   <script src="backdrop.js"></script>
   <script src="dashboard.js"></script>
   <script src="app.js"></script>
-</body>
-</html>

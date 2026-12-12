@@ -178,62 +178,102 @@
     'bullet': {
       name: 'Mermi & Kan',
       body: `
-        // Ekranın içinde seken mermiler: her mermi kendi yönünde gider, kenara
-        // çarpınca seker, ara sıra kan lekesi bırakır. Hepsi shader içinde,
-        // CPU'ya yük binmez.
-        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        // Gercek mermi silueti (govde + yiv izleri + sivri bakir uc), ekranda
+        // COK yavas suzulen 2 mermi ve arada bir damlayan kan. Sade, goz yormaz.
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
         float sdSeg(vec2 p, vec2 a, vec2 b){
           vec2 pa = p - a, ba = b - a;
           float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
           return length(pa - ba * h);
         }
-        // sekme: ucgen dalgasi
-        float bounce(float x){ float f = fract(x); return f < 0.5 ? f * 2.0 : 2.0 - f * 2.0; }
+        float sdTaper(vec2 p, vec2 base, vec2 dir, float len, float r0, float r1){
+          // tabandan uca daralan govde
+          float t = clamp(dot(p - base, dir) / len, 0.0, 1.0);
+          vec2 c = base + dir * len * t;
+          return length(p - c) - mix(r0, r1, t);
+        }
+        // kan damlasi: ana leke + 3 kucuk sicrama
+        float droplet(vec2 p, vec2 c, float r, float seed){
+          float f = smoothstep(r, r * 0.25, length(p - c));
+          for (int k = 0; k < 3; k++) {
+            float fk = float(k);
+            float ang = hash(vec2(seed, fk)) * 6.2831;
+            vec2 o = vec2(cos(ang), sin(ang)) * r * (1.5 + hash(vec2(fk, seed)) * 1.2);
+            f = max(f, smoothstep(r * 0.42, 0.0, length(p - c - o)) * 0.85);
+          }
+          return f;
+        }
+
         void main(){
           vec2 uv = gl_FragCoord.xy / u_res.xy;
           float ar = u_res.x / u_res.y;
           vec2 p = vec2(uv.x * ar, uv.y);
           float t = u_time;
 
-          // arka plan: koyu, hafif kirmizi vinyet
-          vec3 col = vec3(0.045, 0.012, 0.015);
-          col += vec3(0.14, 0.01, 0.02) * smoothstep(0.9, 0.0, length(p - vec2(ar * 0.5, 0.5)));
+          // sade zemin: neredeyse siyah, hafif sicak vinyet
+          vec3 col = vec3(0.055, 0.014, 0.017);
+          col += vec3(0.16, 0.016, 0.024) * smoothstep(1.25, 0.02, length(p - vec2(ar * 0.5, 0.52)));
 
-          // kan sicramalari (sabit yerlerde, cok hafif nefes alir)
-          for (int i = 0; i < 9; i++) {
+          // duvarda kurumus kan: 5 sabit leke, cok hafif nefes alir
+          for (int i = 0; i < 7; i++) {
             float fi = float(i);
-            vec2 c = vec2(hash(vec2(fi, 1.0)) * ar, hash(vec2(fi, 7.0)));
-            float r = 0.012 + hash(vec2(fi, 3.0)) * 0.03;
-            float d = length(p - c);
-            float splat = smoothstep(r, r * 0.2, d) * (0.55 + 0.15 * sin(t * 0.6 + fi));
-            col += vec3(0.62, 0.03, 0.05) * splat;
+            vec2 c = vec2(0.07 + fract(fi * 0.618) * (ar - 0.14), 0.10 + fract(fi * 0.37) * 0.78);
+            float r = 0.020 + hash(vec2(fi, 4.0)) * 0.026;
+            float pulse = 0.80 + 0.20 * sin(t * 0.16 + fi * 1.7);
+            col += vec3(0.58, 0.026, 0.042) * droplet(p, c, r, fi) * pulse;
           }
 
-          // mermiler
-          for (int i = 0; i < 5; i++) {
+          // 2 mermi: cok yavas (0.010-0.016 ekran/sn) — goz yormaz
+          for (int i = 0; i < 4; i++) {
             float fi = float(i);
-            float sp = 0.32 + hash(vec2(fi, 11.0)) * 0.5;
-            float phase = hash(vec2(fi, 5.0)) * 6.2831;
-            // yatay: ekran icinde ileri geri, dikey: hafif egik
-            float x = bounce(t * sp + phase) * ar;
-            float y = 0.18 + hash(vec2(fi, 2.0)) * 0.64 + 0.12 * sin(t * sp * 1.3 + phase);
+            float sp = 0.009 + fract(fi * 0.37) * 0.006;
+            float ph = fract(fi * 0.618) * 6.2831;
+            float cyc = fract(t * sp + ph);
+            float tri = cyc < 0.5 ? cyc * 2.0 : 2.0 - cyc * 2.0;
+            float dir = cyc < 0.5 ? 1.0 : -1.0;
+            float y = 0.13 + fract(fi * 0.29) * 0.72 + 0.015 * sin(t * 0.07 + fi * 3.0);
+            float x = 0.10 + tri * (ar - 0.20);
             vec2 head = vec2(x, y);
-            // yon: bounce'un turevi
-            float dir = fract(t * sp + phase) < 0.5 ? 1.0 : -1.0;
-            vec2 tail = head - vec2(dir * 0.12, 0.0);
-            float d = sdSeg(p, tail, head);
-            float glow = smoothstep(0.006, 0.0, d);
-            float trail = smoothstep(0.022, 0.0, d) * 0.35;
-            col += vec3(1.0, 0.85, 0.55) * glow * 1.6;
-            col += vec3(1.0, 0.35, 0.15) * trail;
+            vec2 ax = vec2(dir, 0.0);
 
-            // sicrama: mermi ekranin ortasina yaklasinca kucuk kan
-            float hit = smoothstep(0.55, 0.0, abs(y - 0.5)) * smoothstep(0.5, 0.0, abs(x - ar * 0.5));
-            col += vec3(0.75, 0.02, 0.04) * hit * 0.12;
+            // govde: 0.075 uzunluk, 0.009 yaricap; uc: 0.03 uzunlugunda koni
+            vec2 base = head - ax * 0.095;
+            float body = sdTaper(p, base, ax, 0.095, 0.0115, 0.0105);
+            float nose = sdTaper(p, head, ax, 0.038, 0.0105, 0.0007);
+            float shell = min(body, nose);
+
+            // govde rengi: koyu pirinc, ustten aydinlatilmis
+            float shade = 0.55 + 0.45 * clamp((p.y - y + 0.005) / 0.011, -1.0, 1.0);
+            vec3 brass = vec3(0.74, 0.55, 0.26) * shade;
+            vec3 copper = vec3(0.86, 0.42, 0.22) * shade;
+            float isNose = step(0.0, dot(p - head, ax));
+            vec3 metal = mix(brass, copper, isNose);
+            float mask = smoothstep(0.0022, 0.0, shell);
+            col = mix(col, metal, mask);
+
+            // yiv izleri: 3 ince koyu cizgi (govdede)
+            float g = 0.0;
+            for (int k = 1; k <= 3; k++) {
+              float kk = float(k);
+              vec2 gb = base + ax * (0.020 * kk);
+              g = max(g, smoothstep(0.0013, 0.0, abs(sdSeg(p, gb, gb + vec2(0.0, 0.0095)))));
+            }
+            col -= vec3(0.30) * g * mask;
+
+            // govde alt kenari: ince golge (hacim hissi)
+            col -= vec3(0.35) * smoothstep(0.0030, 0.0, abs(shell + 0.0055)) * mask * 0.6;
+
+            // hiz izi: cok soluk, kisa
+            float trail = smoothstep(0.0035, 0.0, sdSeg(p, base - ax * 0.075, base));
+            col += vec3(0.30, 0.045, 0.035) * trail * 0.35;
+
+            // namlu parlamasi: ucta minik isik
+            col += vec3(1.0, 0.85, 0.6) * smoothstep(0.012, 0.0, length(p - (head + ax * 0.034))) * 0.10;
           }
 
-          // film grain
-          col += (hash(gl_FragCoord.xy + fract(t)) - 0.5) * 0.03;
+          // film grain: cok az
+          col += (hash(gl_FragCoord.xy + fract(t)) - 0.5) * 0.018;
           gl_FragColor = vec4(col, 1.0);
         }`
     },
@@ -394,5 +434,7 @@
 
   root.createBackdrop = createBackdrop;
   root.BACKDROP_SCENES = SCENES;
+  /* yeni sekme sayfası ayar okuyamadığında bu sahne açılır */
+  root.BACKDROP_DEFAULT = 'bullet';
   if (typeof module !== 'undefined' && module.exports) module.exports = { createBackdrop, SCENES };
 })(typeof window !== 'undefined' ? window : globalThis);

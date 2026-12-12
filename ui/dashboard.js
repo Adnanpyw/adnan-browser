@@ -271,7 +271,9 @@
       canvas.style.display = 'none';
       return;
     }
-    const scene = cfg && cfg.backdrop ? cfg.backdrop : 'aurora';
+    /* Yeni sekme ayrı bir sayfa: ayarlar buraya köprüyle gelmiyor (dosya://).
+       Varsayılan sahne backdrop.js'teki ilk sahnedir. */
+    const scene = cfg && cfg.backdrop ? cfg.backdrop : (window.BACKDROP_DEFAULT || 'bullet');
     const q = cfg && cfg.backdropQuality ? cfg.backdropQuality : 'normal';
     if (scene === 'none') {
       canvas.style.display = 'none';

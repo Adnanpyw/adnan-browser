@@ -17,6 +17,7 @@ const html = fs.readFileSync(path.join(ROOT, 'ui', 'index.html'), 'utf8');
 const appJs = fs.readFileSync(path.join(ROOT, 'ui', 'app.js'), 'utf8');
 const backdropJs = fs.readFileSync(path.join(ROOT, 'ui', 'backdrop.js'), 'utf8');
 const dashJs = fs.readFileSync(path.join(ROOT, 'ui', 'dashboard.js'), 'utf8');
+const newtabHtml = fs.readFileSync(path.join(ROOT, 'ui', 'newtab.html'), 'utf8');
 
 /* Sahte köprü: main.js'in gerçek veri biçimlerini taklit eder. */
 function fakeBridge() {
@@ -111,10 +112,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
   console.log('başlangıç');
   ok($('tabs').children.length === 1, 'bir sekme açıldı');
-  ok($('dashLinks') && $('dashLinks').children.length >= 6, 'yeni sekme: hızlı erişim kısayolları çizildi');
-  ok($('dashBrand').textContent === 'Adowser', 'yeni sekme: Adowser markası yazılı');
-  ok($('dashTodos') !== null, 'yeni sekme: yapılacaklar kutusu var');
-  ok($('dashCanvas') !== null, 'yeni sekme: arka plan tuvali var');
+  ok(newtabHtml.includes('id="dashCanvas"'), 'yeni sekme sayfası: arka plan tuvali var');
+  ok(newtabHtml.includes('id="dashBrand"') && newtabHtml.includes('Adowser'), 'yeni sekme sayfası: Adowser markası yazılı');
+  ok(newtabHtml.includes('id="dashLinks"'), 'yeni sekme sayfası: hızlı erişim kutusu var');
+  ok(newtabHtml.includes('id="dashTodos"'), 'yeni sekme sayfası: yapılacaklar kutusu var');
+  ok(!html.includes('startPage'), 'index.html: eski startpage kaldırıldı (sekmeler her zaman görünür)');
   ok(window.document.querySelectorAll('webview').length === 1, 'webview oluşturuldu');
 
   console.log('ayarlar + kısayol şeridi');

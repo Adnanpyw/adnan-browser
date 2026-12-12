@@ -1,6 +1,9 @@
 /* Adnan Browser — arayüz. Sekmeler <webview> ile ayrı süreçlerde çalışır. */
 const $ = id => document.getElementById(id);
 
+/* Yeni sekme sayfası: webview'de aynı sayfa açılır, böylece sekmeler açıkken de görünür. */
+const NEWTAB_URL = 'newtab.html';
+
 const SEARCH = {
   google: 'https://www.google.com/search?q=',
   duckduckgo: 'https://duckduckgo.com/?q=',
@@ -93,7 +96,7 @@ function createTab(url, opts = {}) {
   view.setAttribute('allowpopups', 'false');
   /* Gizli sekme ayrı bir oturum kullanır: çerezler normal sekmelerle karışmaz. */
   view.setAttribute('partition', priv ? 'private-' + id : 'persist:main');
-  view.setAttribute('src', url || 'about:blank');
+  view.setAttribute('src', url && url !== 'about:blank' ? url : NEWTAB_URL);
   wrap.appendChild(view);
   $('views').appendChild(wrap);
 
@@ -145,7 +148,6 @@ function activateTab(id) {
   const tab = activeTab();
   if (tab) {
     syncOmnibox(tab);
-    $('startPage').hidden = !!(tab.url && tab.url !== 'about:blank');
     try { tab.view.focus(); } catch { /* yok */ }
   }
   renderTabs();
@@ -162,7 +164,7 @@ function closeTab(id) {
     if (next) activateTab(next.id);
     else {
       activeId = null;
-      createTab('about:blank');
+      createTab(NEWTAB_URL);
     }
   } else {
     renderTabs();
@@ -170,6 +172,7 @@ function closeTab(id) {
 }
 
 function renderTabs() {
+  if (!tabs.length) { createTab(NEWTAB_URL, { activate: true }); return; }
   const box = $('tabs');
   box.innerHTML = '';
   tabs.forEach(t => {
@@ -200,16 +203,26 @@ function renderTabs() {
 function navigate(text) {
   const tab = activeTab();
   if (!tab) return;
-  const target = isUrl(text) ? toUrl(text) : (text === 'about:blank' ? 'about:blank' : searchUrl(text));
-  tab.view.loadURL(target).catch(() => {});
-  $('startPage').hidden = target !== 'about:blank';
+  const raw = String(text || '').trim();
+  if (!raw) return;
+  const target = isUrl(raw) ? toUrl(raw) : searchUrl(raw);
+  tab.url = target;
+  tab.title = hostOf(target) || target;
+  /* sayfa yüklenmese bile adres çubuğu ve sekme başlığı hemen güncellenir */
+  syncOmnibox(tab);
+  renderTabs();
+  tab.view.loadURL(target).catch(() => {
+    tab.loading = false;
+    renderTabs();
+  });
 }
 
 function syncOmnibox(tab) {
   if (!tab || tab.id !== activeId) return;
   const u = tab.url || '';
+  const isNewTab = /(^|\/)newtab\.html(\?|$)/.test(u) || u === 'about:blank' || !u;
   const omni = $('omni');
-  if (document.activeElement !== omni) omni.value = u === 'about:blank' ? '' : u;
+  if (document.activeElement !== omni) omni.value = isNewTab ? '' : u;
   $('omniLock').hidden = !/^https:/i.test(u);
   renderStar();
 }
@@ -699,7 +712,7 @@ async function renderVault() {
 function menuAction(act) {
   closeAll();
   if (act) stopPerf();
-  if (act === 'newtab') createTab('about:blank');
+  if (act === 'newtab') createTab(NEWTAB_URL);
   else if (act === 'private') createTab('about:blank', { private: true });
   else if (act === 'history') openPanel('history');
   else if (act === 'downloads') openPanel('downloads');
@@ -746,13 +759,10 @@ function bind() {
 
   $('omniForm').addEventListener('submit', e => {
     e.preventDefault();
-    goFromText($('omni').value);
+    navigate($('omni').value);
+    $('omni').blur();
   });
   $('omni').addEventListener('focus', e => e.target.select());
-  $('startForm') && $('startForm').addEventListener('submit', e => {
-    e.preventDefault();
-    goFromText($('startInput').value);
-  });
 
   /* çeviri */
   $('translateClose').addEventListener('click', () => showModal('translateModal', false));
@@ -891,7 +901,7 @@ function bind() {
   document.addEventListener('keydown', e => {
     const ctrl = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
-    if (ctrl && !e.shiftKey && k === 't') { e.preventDefault(); createTab('about:blank'); }
+    if (ctrl && !e.shiftKey && k === 't') { e.preventDefault(); createTab(NEWTAB_URL); }
     else if (ctrl && e.shiftKey && k === 'n') { e.preventDefault(); createTab('about:blank', { private: true }); }
     else if (ctrl && k === 'w') { e.preventDefault(); if (activeId) closeTab(activeId); }
     else if (ctrl && k === 'l') { e.preventDefault(); $('omni').focus(); }
@@ -910,11 +920,18 @@ function bind() {
 
 /* ---------------- başlangıç ---------------- */
 (async function boot() {
-  cfg = await window.AB.settings.get();
-  applyTheme(cfg.theme);
+  if (!window.AB) window.AB = {};
+  /* Ayarlar okunamazsa bile tarayıcı açılır: varsayılanlarla devam et.
+     (Köprü yoksa/gecikirse beyaz ekranda kalmak kabul edilemez.) */
+  try {
+    cfg = await window.AB.settings.get();
+  } catch {
+    cfg = { theme: 'dark', blockAds: true, search: 'google', translateTo: 'tr', homepage: 'https://www.google.com', startup: 'newtab' };
+  }
+  try { applyTheme(cfg.theme); } catch { /* yok */ }
   $('btnShield').classList.toggle('off', !cfg.blockAds);
-  await loadBookmarks();
-  await loadProfile();
+  await loadBookmarks().catch(() => {});
+  await loadProfile().catch(() => {});
   bind();
   chillApply();
 
@@ -924,6 +941,6 @@ function bind() {
   window.AB.navigate = navigate;
 
   if (cfg.startup === 'home') navigate(cfg.homepage);
-  else createTab('about:blank');
-  $('startInput').focus();
+  else createTab(NEWTAB_URL);
+  $('omni').focus();
 })();
