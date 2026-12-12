@@ -240,8 +240,21 @@ body {
 }
 .tab-x:hover { background: var(--accent); color: var(--on-accent); opacity: 1; }
 
+/* Sekme şeridi: sekmeler sola, yeni sekme düğmesi hemen yanında (Chrome gibi).
+   Şerit kendi genişliği kadar büyür, sağdaki pencere düğmelerine yapışmaz. */
+.tabstrip {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: calc(100% - 220px);
+  height: 100%;
+  -webkit-app-region: no-drag;
+}
+.tabs { flex: 0 1 auto; min-width: 0; }
 .newtab {
-  width: 26px; height: 26px; border-radius: 8px;
+  width: 28px; height: 28px; border-radius: 9px; margin-bottom: 4px; flex: none;
   border: none; background: transparent; color: var(--text);
   font-size: 17px; line-height: 1; cursor: pointer; -webkit-app-region: no-drag;
 }
@@ -555,3 +568,148 @@ html[data-theme="dark"] .panel-search, html[data-theme="dark"] textarea, html[da
   background: #10131a; color: var(--text); border-color: #2f3442;
 }
 html[data-theme="dark"] .bookmarks { background: #12141b; border-bottom: 1px solid var(--line); }
+
+/* ================= YENİ SEKME SAYFASI (dashboard) ================= */
+.startpage {
+  position: absolute; inset: 0;
+  display: flex; align-items: flex-start; justify-content: center;
+  overflow-y: auto; overflow-x: hidden;
+  background: var(--bg);
+}
+.dash-canvas {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none;
+}
+.dash-scrim {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 0%, rgba(0,0,0,.15), rgba(0,0,0,.72) 70%);
+}
+.dash {
+  position: relative; z-index: 2;
+  width: min(1120px, 92vw);
+  padding: 54px 0 40px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.dash-head { text-align: center; margin-bottom: 4px; }
+.dash-greet { color: var(--muted); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; }
+.dash-clock {
+  font-size: clamp(52px, 8vw, 86px); font-weight: 300; line-height: 1.02;
+  letter-spacing: -.02em; color: var(--text);
+  text-shadow: 0 6px 40px rgba(0,0,0,.45);
+  display: flex; align-items: baseline; justify-content: center; gap: 6px;
+}
+.dash-sec { font-size: .38em; color: var(--accent); font-weight: 600; }
+.dash-date { color: var(--muted); font-size: 14px; margin-top: 2px; }
+
+.dash-search {
+  display: flex; align-items: center; gap: 10px;
+  height: 56px; padding: 0 18px; border-radius: 16px;
+  background: rgba(20, 23, 30, .72);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 40px rgba(0,0,0,.35);
+  transition: border-color .15s, box-shadow .15s;
+}
+.dash-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(225,29,46,.18), 0 12px 40px rgba(0,0,0,.4); }
+.dash-search-icon { color: var(--muted); font-size: 18px; }
+.dash-search input {
+  flex: 1; height: 100%; border: none; outline: none; background: transparent;
+  color: var(--text); font: inherit; font-size: 15px;
+}
+
+.dash-links { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.dlink {
+  position: relative;
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 14px 9px 9px; border-radius: 12px;
+  background: rgba(22, 25, 32, .7);
+  border: 1px solid var(--line);
+  color: var(--text); text-decoration: none; font-size: 13px;
+  backdrop-filter: blur(10px);
+  transition: transform .12s, border-color .15s, background .15s;
+}
+.dlink:hover { transform: translateY(-2px); border-color: var(--accent); background: rgba(40, 20, 24, .8); }
+.dlink-mark {
+  width: 26px; height: 26px; border-radius: 8px; flex: none;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
+  color: #fff; font-weight: 700; font-size: 12px;
+}
+.dlink-del {
+  border: none; background: transparent; color: var(--muted);
+  cursor: pointer; font-size: 14px; padding: 0 2px; opacity: 0; transition: opacity .12s;
+}
+.dlink:hover .dlink-del { opacity: 1; }
+.dlink-add {
+  padding: 9px 16px; color: var(--muted); border-style: dashed; cursor: pointer;
+  background: rgba(22, 25, 32, .45); font-size: 16px;
+}
+
+.dash-grid {
+  display: grid; gap: 14px; margin-top: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+}
+.dash-card {
+  padding: 16px 18px; border-radius: 16px;
+  background: rgba(20, 23, 30, .72);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 30px rgba(0,0,0,.28);
+}
+.dash-card h3 {
+  margin: 0 0 12px; font-size: 12px; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--muted); font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.dash-card h3 small { color: var(--accent); font-size: 11px; letter-spacing: 0; }
+.dash-stat { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+.dash-stat span { color: var(--muted); }
+.dash-stat b { font-weight: 600; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-bar { height: 5px; border-radius: 3px; background: #23262f; overflow: hidden; margin: 2px 0 8px; }
+.dash-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #ff7a59); transition: width .5s; }
+.dash-muted { color: var(--muted); font-size: 12.5px; line-height: 1.55; margin: 0 0 8px; }
+
+.dash-todos { display: flex; flex-direction: column; gap: 2px; max-height: 168px; overflow-y: auto; }
+.dash-todo { display: flex; align-items: center; gap: 9px; font-size: 13px; padding: 5px 4px; border-radius: 8px; cursor: pointer; }
+.dash-todo:hover { background: rgba(255,255,255,.04); }
+.dash-todo span { flex: 1; }
+.dash-todo.done span { color: var(--muted); text-decoration: line-through; }
+.dash-todo input { accent-color: var(--accent); }
+.dash-todo-del { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; opacity: 0; }
+.dash-todo:hover .dash-todo-del { opacity: 1; }
+.dash-empty { color: var(--muted); font-size: 12.5px; padding: 6px 2px; }
+.dash-add { display: flex; gap: 6px; margin-top: 10px; }
+.dash-add input {
+  flex: 1; padding: 8px 10px; border-radius: 9px;
+  border: 1px solid var(--line); background: #10131a; color: var(--text); font: inherit; font-size: 13px;
+}
+.dash-add button {
+  width: 34px; border-radius: 9px; border: none; cursor: pointer;
+  background: var(--accent); color: #fff; font-size: 16px;
+}
+.dash-card textarea {
+  width: 100%; min-height: 96px; resize: vertical; margin: 0;
+  border-radius: 10px; border: 1px solid var(--line); background: #10131a;
+  color: var(--text); font: inherit; font-size: 13px; padding: 10px;
+}
+.dash-btn {
+  padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent);
+  font: inherit; font-size: 13px; font-weight: 600;
+}
+.dash-btn:hover { background: var(--accent); color: #fff; }
+
+/* Yeni sekmenin tepesindeki marka yazısı */
+.dash-brand {
+  margin: 2px 0 0;
+  font-size: clamp(46px, 7.4vw, 92px);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.04;
+  background: linear-gradient(100deg, #ffffff 12%, #ffd7dc 38%, var(--accent) 62%, #8f0b18 96%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 18px 60px rgba(225, 29, 46, .28);
+  filter: drop-shadow(0 2px 26px rgba(0, 0, 0, .45));
+}

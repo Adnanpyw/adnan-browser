@@ -11,8 +11,10 @@
   <div class="titlebar">
     <div class="brand"><span class="brand-mark">A</span><span class="brand-name">Adnan</span></div>
 
-    <div class="tabs" id="tabs"></div>
-    <button class="newtab" id="btnNewTab" title="Yeni sekme (Ctrl+T)">+</button>
+    <div class="tabstrip">
+      <div class="tabs" id="tabs"></div>
+      <button class="newtab" id="btnNewTab" title="Yeni sekme (Ctrl+T)">+</button>
+    </div>
 
     <div class="winbtns">
       <button class="winbtn" id="btnMin" title="Küçült">–</button>
@@ -48,14 +50,60 @@
   <!-- sekmelerin yaşadığı alan -->
   <div class="views" id="views">
     <div class="startpage" id="startPage">
-      <div class="start-inner">
-        <div class="start-mark">A</div>
-        <h1>Adnan Browser</h1>
-        <form class="start-search" id="startForm">
-          <input id="startInput" type="text" placeholder="Aramak istediğin şeyi yaz" autocomplete="off" />
+      <canvas class="dash-canvas" id="dashCanvas"></canvas>
+      <div class="dash-scrim"></div>
+      <div class="dash">
+        <header class="dash-head" data-widget="clock">
+          <div class="dash-greet" id="dashGreet">İyi günler</div>
+          <h1 class="dash-brand" id="dashBrand">Adowser</h1>
+          <div class="dash-date" id="dashDate">—</div>
+        </header>
+
+        <form class="dash-search" id="startForm">
+          <span class="dash-search-icon">⌕</span>
+          <input id="startInput" type="text" placeholder="Ara ya da adres yaz — Enter" autocomplete="off" />
         </form>
-        <div class="shortcuts" id="shortcuts"></div>
-        <p class="start-note" id="startNote">Reklam engelleyici açık · Şifre kasası cihazında şifreli</p>
+
+        <section class="dash-links" id="dashLinks" data-widget="links"></section>
+
+        <div class="dash-grid">
+          <section class="dash-card" data-widget="stats">
+            <h3>Sistem</h3>
+            <div class="dash-stat"><span>İşlemci</span><b id="stCpu">—</b></div>
+            <div class="dash-bar"><i id="barCpu"></i></div>
+            <div class="dash-stat"><span>Bellek</span><b id="stMem">—</b></div>
+            <div class="dash-bar"><i id="barMem"></i></div>
+            <div class="dash-stat"><span>RAM</span><b id="stRam">—</b></div>
+            <div class="dash-stat"><span>Ekran kartı</span><b id="stGpu">—</b></div>
+            <div class="dash-stat"><span>Açık kalma</span><b id="stUp">—</b></div>
+          </section>
+
+          <section class="dash-card" data-widget="todo">
+            <h3>Yapılacaklar <small id="dashTodoCount"></small></h3>
+            <div class="dash-todos" id="dashTodos"></div>
+            <form id="dashTodoForm" class="dash-add">
+              <input id="dashTodoInput" type="text" placeholder="Görev ekle…" autocomplete="off" />
+              <button type="submit">+</button>
+            </form>
+          </section>
+
+          <section class="dash-card" data-widget="note">
+            <h3>Not</h3>
+            <textarea id="dashNote" placeholder="Aklındakini buraya yaz — otomatik kaydedilir."></textarea>
+          </section>
+
+          <section class="dash-card" data-widget="music">
+            <h3>Chill müzik</h3>
+            <p class="dash-muted">Tarayıcının içinde üretilir, dosya indirmez.</p>
+            <button class="dash-btn" id="dashMusicBtn">▶ Çal</button>
+          </section>
+
+          <section class="dash-card" data-widget="status">
+            <h3>Durum</h3>
+            <p class="dash-muted" id="startNote">Reklam engelleyici açık · Şifre kasası cihazında şifreli</p>
+            <p class="dash-muted">Sürüm 0.3 · Chromium gömülü · Veriler cihazda</p>
+          </section>
+        </div>
       </div>
     </div>
   </div>
@@ -205,6 +253,28 @@
         <button data-act="profile">Hesap</button>
       </div>
 
+      <h4>Arka plan (yeni sekme)</h4>
+      <label class="row">Sahne
+        <select id="setBackdrop">
+          <option value="aurora">Kuzey Işıkları</option>
+          <option value="nebula">Nebula</option>
+          <option value="mesh">Akışkan Renk</option>
+          <option value="grid">Neon Izgara</option>
+          <option value="particles">Parçacık Ağı</option>
+          <option value="waves">Dalgalar</option>
+          <option value="matrix">Kod Yağmuru</option>
+          <option value="aurora-red">Ateş Hattı</option>
+          <option value="none">Kapalı (düz renk)</option>
+        </select>
+      </label>
+      <label class="row">Kalite
+        <select id="setBackdropQuality">
+          <option value="low">Hızlı (yarım çözünürlük)</option>
+          <option value="normal">Dengeli</option>
+          <option value="ultra">Ultra — 4K keskinlik</option>
+        </select>
+      </label>
+
       <h4>Görünüm</h4>
       <label class="line">Tema
         <select id="setTheme">
@@ -298,6 +368,8 @@
   </div>
 
   <audio id="uiClick" preload="none"></audio>
+  <script src="backdrop.js"></script>
+  <script src="dashboard.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

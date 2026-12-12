@@ -642,6 +642,8 @@ async function openSettings() {
   $('setChill').checked = !!cfg.chill;
   $('setChillVol').value = Math.round((cfg.chillVolume || 0.25) * 100);
   $('setPerf').value = cfg.performance || 'balanced';
+  $('setBackdrop').value = cfg.backdrop || 'aurora';
+  $('setBackdropQuality').value = cfg.backdropQuality || 'normal';
   showModal('settingsModal', true);
 }
 
@@ -695,7 +697,8 @@ async function renderVault() {
 
 /* ---------------- menü ---------------- */
 function menuAction(act) {
-  if (act) showModal('settingsModal', false);
+  closeAll();
+  if (act) stopPerf();
   if (act === 'newtab') createTab('about:blank');
   else if (act === 'private') createTab('about:blank', { private: true });
   else if (act === 'history') openPanel('history');
@@ -746,7 +749,7 @@ function bind() {
     goFromText($('omni').value);
   });
   $('omni').addEventListener('focus', e => e.target.select());
-  $('startForm').addEventListener('submit', e => {
+  $('startForm') && $('startForm').addEventListener('submit', e => {
     e.preventDefault();
     goFromText($('startInput').value);
   });
@@ -837,6 +840,14 @@ function bind() {
     cfg = await window.AB.settings.set({ theme: e.target.value });
     applyTheme(cfg.theme);
   });
+  $('setBackdrop').addEventListener('change', async e => {
+    cfg = await window.AB.settings.set({ backdrop: e.target.value });
+    if (window.__dash) window.__dash.applyBackdrop(cfg);
+  });
+  $('setBackdropQuality').addEventListener('change', async e => {
+    cfg = await window.AB.settings.set({ backdropQuality: e.target.value });
+    if (window.__dash) window.__dash.applyBackdrop(cfg);
+  });
   $('setHome').addEventListener('change', async e => {
     cfg = await window.AB.settings.set({ homepage: e.target.value.trim() || 'https://www.google.com' });
   });
@@ -907,19 +918,10 @@ function bind() {
   bind();
   chillApply();
 
-  const shortcuts = [
-    { name: 'Google', url: 'https://www.google.com' },
-    { name: 'Gmail', url: 'https://mail.google.com' },
-    { name: 'YouTube', url: 'https://www.youtube.com' },
-    { name: 'GitHub', url: 'https://github.com' },
-    { name: 'Wikipedia', url: 'https://tr.wikipedia.org' }
-  ];
-  const box = $('shortcuts');
-  shortcuts.forEach(s => {
-    const b = el('button', 'shortcut', s.name);
-    b.addEventListener('click', () => navigate(s.url));
-    box.appendChild(b);
-  });
+  /* Kısayollar artık yeni sekme sayfasında (dashboard.js → #dashLinks). */
+
+  /* dashboard.js hızlı erişim kısayolları bu tarayıcıda açsın */
+  window.AB.navigate = navigate;
 
   if (cfg.startup === 'home') navigate(cfg.homepage);
   else createTab('about:blank');

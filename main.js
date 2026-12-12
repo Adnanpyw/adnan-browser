@@ -45,6 +45,9 @@ const settings = Object.assign(
     chill: false,
     chillVolume: 0.25,
     performance: 'balanced',
+    backdrop: 'aurora',
+    backdropQuality: 'normal',
+    widgets: {},
     startup: 'newtab',
     confirmQuit: false,
     languages: ['tr']

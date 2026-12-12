@@ -15,6 +15,8 @@ try {
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'ui', 'index.html'), 'utf8');
 const appJs = fs.readFileSync(path.join(ROOT, 'ui', 'app.js'), 'utf8');
+const backdropJs = fs.readFileSync(path.join(ROOT, 'ui', 'backdrop.js'), 'utf8');
+const dashJs = fs.readFileSync(path.join(ROOT, 'ui', 'dashboard.js'), 'utf8');
 
 /* Sahte köprü: main.js'in gerçek veri biçimlerini taklit eder. */
 function fakeBridge() {
@@ -100,14 +102,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const { window } = dom;
   window.AB = fakeBridge();
   /* webview jsdom'da yok: etiket olarak davranması yeter. */
+  window.eval(backdropJs);
+  window.eval(dashJs);
   window.eval(appJs);
-  await wait(120);
+  await wait(160);
 
   const $ = id => window.document.getElementById(id);
 
   console.log('başlangıç');
   ok($('tabs').children.length === 1, 'bir sekme açıldı');
-  ok($('shortcuts').children.length === 5, '5 kısayol çizildi');
+  ok($('dashLinks') && $('dashLinks').children.length >= 6, 'yeni sekme: hızlı erişim kısayolları çizildi');
+  ok($('dashBrand').textContent === 'Adowser', 'yeni sekme: Adowser markası yazılı');
+  ok($('dashTodos') !== null, 'yeni sekme: yapılacaklar kutusu var');
+  ok($('dashCanvas') !== null, 'yeni sekme: arka plan tuvali var');
   ok(window.document.querySelectorAll('webview').length === 1, 'webview oluşturuldu');
 
   console.log('ayarlar + kısayol şeridi');
