@@ -112,37 +112,31 @@
   }
 
   async function loadStats() {
-    if (!window.AB || !window.AB.sys) return paintLocal();
+    if (!window.AB || !window.AB.sys) return; /* köprü yok: değer uydurulmaz, "—" kalır */
     try {
       await paintBridge();
-    } catch {
-      paintLocal();
-    }
+    } catch { /* köprü hatası: değer uydurulmaz */ }
   }
 
-  /* Köprüsüz (tarayıcı içi) ölçüm */
-  function paintLocal() {
-    const s = localStats();
-    if ($('stCpu')) $('stCpu').textContent = Math.round(s.cpu) + '%';
-    if ($('stMem')) $('stMem').textContent = Math.round(s.memPct) + '%';
-    if ($('stRam')) $('stRam').textContent = s.usedGB.toFixed(2) + ' / ' + s.totalGB.toFixed(1) + ' GB';
-    if ($('stGpu')) $('stGpu').textContent = s.gpu;
-    if ($('stUp')) $('stUp').textContent = Math.floor(s.uptime / 60) + ' dk';
-    if ($('barCpu')) $('barCpu').style.width = Math.min(100, s.cpu) + '%';
-    if ($('barMem')) $('barMem').style.width = Math.min(100, s.memPct) + '%';
-  }
+  /* Değerler köprüden gelmiyorsa UYDURMA yok: "—" gösterilir. */
 
-  /* Köprüden (main.js) gerçek sistem değerleri */
+  /* Köprüden (main.js → tools/sysinfo.cjs) gerçek sistem değerleri */
   async function paintBridge() {
     const s = await window.AB.sys.sample();
+    paint(s);
+  }
+
+  function paint(s) {
+    if (!s) return;
     if ($('stCpu')) $('stCpu').textContent = Math.round(s.cpu || 0) + '%';
     if ($('stMem')) $('stMem').textContent = Math.round(s.memPct || 0) + '%';
     if ($('stRam')) {
       const usedGB = (s.memUsed || 0) / 1073741824;
       const totalGB = (s.memTotal || 0) / 1073741824;
-      $('stRam').textContent = usedGB.toFixed(1) + ' / ' + totalGB.toFixed(0) + ' GB';
+      $('stRam').textContent = usedGB.toFixed(1) + ' / ' + totalGB.toFixed(1) + ' GB';
     }
-    if ($('stGpu')) $('stGpu').textContent = (await gpuName()) || (s.gpu || '—');
+    /* GPU adı main.js'ten (Win32_VideoController) gelir; yoksa WebGL adına düşülür */
+    if ($('stGpu')) { $('stGpu').textContent = s.gpu || '—'; gpuName().then(n => { if (n && $('stGpu')) $('stGpu').textContent = n; }).catch(() => {}); }
     if ($('stUp')) $('stUp').textContent = Math.floor((s.uptime || 0) / 3600) + ' sa';
     if ($('barCpu')) $('barCpu').style.width = Math.min(100, s.cpu || 0) + '%';
     if ($('barMem')) $('barMem').style.width = Math.min(100, s.memPct || 0) + '%';

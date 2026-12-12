@@ -171,8 +171,24 @@ function closeTab(id) {
   }
 }
 
+let dragId = null;
+
+/* Sekmeyi başka bir sekmenin önüne/arkasına taşı */
+function moveTab(fromId, toId, after) {
+  const from = tabs.findIndex(t => t.id === fromId);
+  if (from < 0) return;
+  const [tab] = tabs.splice(from, 1);
+  let to = tabs.findIndex(t => t.id === toId);
+  if (to < 0) { tabs.push(tab); }
+  else {
+    if (after) to += 1;
+    tabs.splice(to, 0, tab);
+  }
+  /* DOM sırası renderTabs'ta tabs dizisinden yeniden kurulur */
+  renderTabs();
+}
+
 function renderTabs() {
-  if (!tabs.length) { createTab(NEWTAB_URL, { activate: true }); return; }
   const box = $('tabs');
   box.innerHTML = '';
   tabs.forEach(t => {
@@ -183,6 +199,7 @@ function renderTabs() {
       '<span class="tab-title"></span>' +
       '<button class="tab-x" title="Sekmeyi kapat">✕</button>';
     node.querySelector('.tab-title').textContent = t.title || hostOf(t.url) || 'Yeni sekme';
+    node.draggable = true;
     node.addEventListener('mousedown', e => {
       if (e.button === 1) {
         e.preventDefault();
@@ -190,6 +207,34 @@ function renderTabs() {
       } else if (!e.target.classList.contains('tab-x')) {
         activateTab(t.id);
       }
+    });
+    /* sürükle-bırak ile sekme sıralama */
+    node.addEventListener('dragstart', e => {
+      dragId = t.id;
+      node.classList.add('dragging');
+      try { e.dataTransfer.setData('text/plain', String(t.id)); e.dataTransfer.effectAllowed = 'move'; } catch { /* yok */ }
+    });
+    node.addEventListener('dragend', () => {
+      dragId = null;
+      document.querySelectorAll('.tab.dragging, .tab.drop-before, .tab.drop-after')
+        .forEach(n => n.classList.remove('dragging', 'drop-before', 'drop-after'));
+    });
+    node.addEventListener('dragover', e => {
+      if (dragId == null || dragId === t.id) return;
+      e.preventDefault();
+      const r = node.getBoundingClientRect();
+      const after = e.clientX > r.left + r.width / 2;
+      node.classList.toggle('drop-after', after);
+      node.classList.toggle('drop-before', !after);
+    });
+    node.addEventListener('dragleave', () => node.classList.remove('drop-before', 'drop-after'));
+    node.addEventListener('drop', e => {
+      e.preventDefault();
+      if (dragId == null || dragId === t.id) return;
+      const r = node.getBoundingClientRect();
+      const after = e.clientX > r.left + r.width / 2;
+      moveTab(dragId, t.id, after);
+      dragId = null;
     });
     node.querySelector('.tab-x').addEventListener('click', e => {
       e.stopPropagation();
@@ -950,7 +995,10 @@ function bind() {
   /* dashboard.js hızlı erişim kısayolları bu tarayıcıda açsın */
   window.AB.navigate = navigate;
 
-  if (cfg.startup === 'home') navigate(cfg.homepage);
-  else createTab(NEWTAB_URL);
+  /* tek sekme: zaten açılmışsa ikinci kez açma */
+  if (!tabs.length) {
+    if (cfg.startup === 'home') navigate(cfg.homepage);
+    else createTab(NEWTAB_URL);
+  }
   $('omni').focus();
 })();

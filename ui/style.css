@@ -215,6 +215,11 @@ body {
   scrollbar-width: none;
 }
 .tabs::-webkit-scrollbar { display: none; }
+/* sekme sürükleme geri bildirimi */
+.tab { cursor: default; }
+.tab.dragging { opacity: .45; }
+.tab.drop-before { box-shadow: inset 2px 0 0 var(--accent); }
+.tab.drop-after { box-shadow: inset -2px 0 0 var(--accent); }
 .tab {
   display: flex;
   align-items: center;
