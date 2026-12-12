@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="red">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; script-src 'self'" />
+  <title>Adnan Browser</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- sürükleme çubuğu -->
+  <div class="titlebar">
+    <div class="brand"><span class="brand-mark">A</span><span class="brand-name">Adnan</span></div>
+
+    <div class="tabs" id="tabs"></div>
+    <button class="newtab" id="btnNewTab" title="Yeni sekme (Ctrl+T)">+</button>
+
+    <div class="winbtns">
+      <button class="winbtn" id="btnMin" title="Küçült">–</button>
+      <button class="winbtn" id="btnMax" title="Büyüt">□</button>
+      <button class="winbtn close" id="btnClose" title="Kapat">✕</button>
+    </div>
+  </div>
+
+  <!-- adres çubuğu -->
+  <div class="toolbar">
+    <button class="nav" id="btnBack" title="Geri (Alt+Sol)">←</button>
+    <button class="nav" id="btnFwd" title="İleri (Alt+Sağ)">→</button>
+    <button class="nav" id="btnReload" title="Yenile (F5)">⟳</button>
+    <button class="nav" id="btnHome" title="Ana sayfa">⌂</button>
+
+    <form class="omnibox" id="omniForm" autocomplete="off">
+      <span class="lock" id="omniLock" hidden>🔒</span>
+      <input id="omni" type="text" placeholder="Ara veya adres yaz" spellcheck="false" />
+      <button class="star" id="btnStar" type="button" title="Yer imi (Ctrl+D)">☆</button>
+    </form>
+
+    <button class="nav" id="btnShield" title="Reklam engelleyici">🛡</button>
+    <button class="nav" id="btnVault" title="Şifre kasası (Ctrl+Shift+P)">🔑</button>
+    <button class="nav" id="btnSettings" title="Ayarlar">⚙</button>
+  </div>
+
+  <!-- yer imi şeridi -->
+  <div class="bookmarks" id="bookmarks"></div>
+
+  <!-- sekmelerin yaşadığı alan -->
+  <div class="views" id="views">
+    <div class="startpage" id="startPage">
+      <div class="start-inner">
+        <div class="start-mark">A</div>
+        <h1>Adnan Browser</h1>
+        <form class="start-search" id="startForm">
+          <input id="startInput" type="text" placeholder="Aramak istediğin şeyi yaz" autocomplete="off" />
+        </form>
+        <div class="shortcuts" id="shortcuts"></div>
+        <p class="start-note">Reklam engelleyici açık · Şifre kasası cihazında şifreli</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- şifre kasası -->
+  <div class="modal" id="vaultModal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="vaultClose" title="Kapat">✕</button>
+      <h2>Şifre kasası</h2>
+      <p class="modal-sub" id="vaultSub">Parolaların cihazında AES-256 ile şifreli saklanır. Ana parolanı kimseye verme — unutursan geri alınamaz.</p>
+
+      <div id="vaultLocked">
+        <form id="vaultForm">
+          <label>Ana parola<input id="vaultMaster" type="password" autocomplete="new-password" /></label>
+          <div class="row">
+            <button class="btn primary" id="vaultSubmit" type="submit">Aç</button>
+            <button class="btn" id="vaultCreateBtn" type="button" hidden>Kasa oluştur</button>
+          </div>
+        </form>
+        <p class="err" id="vaultErr"></p>
+      </div>
+
+      <div id="vaultOpen" hidden>
+        <form id="entryForm" class="entry-form">
+          <label>Site<input id="enSite" placeholder="ornek.com" required /></label>
+          <label>Kullanıcı<input id="enUser" placeholder="eposta@ornek.com" /></label>
+          <label>Şifre<input id="enPass" type="password" required /></label>
+          <button class="btn primary" type="submit">Ekle</button>
+        </form>
+        <div class="vault-list" id="vaultList"></div>
+        <button class="btn wide" id="vaultLockBtn" type="button">Kasayı kilitle</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ayarlar -->
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="settingsClose" title="Kapat">✕</button>
+      <h2>Ayarlar</h2>
+      <label class="line">Tema
+        <select id="setTheme">
+          <option value="red">Kırmızı · aydınlık</option>
+          <option value="orange">Turuncu · karanlık</option>
+        </select>
+      </label>
+      <label class="line">Ana sayfa
+        <input id="setHome" />
+      </label>
+      <label class="line">Arama motoru
+        <select id="setSearch">
+          <option value="google">Google</option>
+          <option value="duckduckgo">DuckDuckGo</option>
+          <option value="bing">Bing</option>
+          <option value="yandex">Yandex</option>
+        </select>
+      </label>
+      <label class="line switch">Reklam engelleyici
+        <input id="setAds" type="checkbox" />
+      </label>
+      <p class="tiny">Adnan Browser 0.1 · Chromium gömülü. Google hesabıyla senkronizasyon Google'ın iznine bağlı olduğu için yok; yer imlerin ve kasan bu cihazda kalır.</p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
