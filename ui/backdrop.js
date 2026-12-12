@@ -375,13 +375,17 @@
       }
     }
 
-    function frame(now) {
+    function frame(ts) {
       if (!running) return;
       raf = requestAnimationFrame(frame);
       resize();
       if (!program) return;
+      /* Zaman performance.now() tabanlı olmalı: rAF'nin verdiği değer sayfa
+         yüklenmesinden itibaren geçen süre olduğu için resume() sonrası
+         sıfırlanıp animasyonu geriye sarıyordu (mermiler "donuyordu"). */
+      const now = performance.now();
       gl.uniform2f(loc.res, canvas.width, canvas.height);
-      gl.uniform1f(loc.time, (now - start) / 1000);
+      gl.uniform1f(loc.time, Math.max(0, (now - start) / 1000));
       gl.uniform2f(loc.mouse, mouse.x, mouse.y);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -405,7 +409,8 @@
     function resume() {
       if (running) return;
       running = true;
-      start = performance.now() - 1000;
+      /* duraklatılan süre zaman çizgisinden düşülür, animasyon ileri devam eder */
+      if (pausedAt) { start += performance.now() - pausedAt; pausedAt = 0; }
       raf = requestAnimationFrame(frame);
     }
 

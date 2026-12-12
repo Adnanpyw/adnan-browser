@@ -54,50 +54,10 @@
   <div class="bookmarks" id="bookmarks"></div>
 
   <!-- sekmelerin yaşadığı alan -->
-    <!-- sürükleme çubuğu -->
-  <div class="titlebar">
-    <div class="brand"><span class="brand-mark">A</span><span class="brand-name">Adnan</span></div>
+  <div class="views" id="views"></div>
 
-    <div class="tabstrip">
-      <div class="tabs" id="tabs"></div>
-      <button class="newtab" id="btnNewTab" title="Yeni sekme (Ctrl+T)">+</button>
-    </div>
+  <!-- sistem paneli -->
 
-    <div class="winbtns">
-      <button class="winbtn" id="btnMin" title="Küçült" aria-label="Küçült">
-        <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0 5h10" stroke="currentColor" stroke-width="1.2"/></svg>
-      </button>
-      <button class="winbtn" id="btnMax" title="Büyüt" aria-label="Büyüt">
-        <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><rect x="0.6" y="0.6" width="8.8" height="8.8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
-      </button>
-      <button class="winbtn close" id="btnClose" title="Kapat" aria-label="Kapat">
-        <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M0.6 0.6l8.8 8.8M9.4 0.6L0.6 9.4" stroke="currentColor" stroke-width="1.2"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- adres çubuğu -->
-  <div class="toolbar">
-    <button class="nav" id="btnBack" title="Geri (Alt+Sol)">←</button>
-    <button class="nav" id="btnFwd" title="İleri (Alt+Sağ)">→</button>
-    <button class="nav" id="btnReload" title="Yenile (F5)">⟳</button>
-    <button class="nav" id="btnHome" title="Ana sayfa">⌂</button>
-
-    <form class="omnibox" id="omniForm" autocomplete="off">
-      <span class="lock" id="omniLock" hidden>🔒</span>
-      <input id="omni" type="text" placeholder="Ara veya adres yaz" spellcheck="false" />
-      <button class="star" id="btnStar" type="button" title="Yer imi (Ctrl+D)">☆</button>
-    </form>
-
-    <button class="nav" id="btnTranslate" title="Sayfayı çevir">文A</button>
-    <button class="nav" id="btnShield" title="Reklam engelleyici">🛡</button>
-    <button class="nav" id="btnVault" title="Şifre kasası (Ctrl+Shift+P)">🔑</button>
-    <button class="nav" id="btnPerf" title="Sistem paneli">📊</button>
-    
-    <button class="nav" id="btnSettings" title="Ayarlar">⚙</button>
-  </div>
-
-<div class="views" id="views"></div>
 
   <!-- sistem paneli -->
   <aside class="perf" id="perfPanel" hidden>
@@ -361,5 +321,6 @@
 
   <audio id="uiClick" preload="none"></audio>
   <script src="backdrop.js"></script>
-  <script src="dashboard.js"></script>
   <script src="app.js"></script>
+</body>
+</html>

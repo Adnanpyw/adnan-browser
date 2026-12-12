@@ -763,6 +763,16 @@ function bind() {
     $('omni').blur();
   });
   $('omni').addEventListener('focus', e => e.target.select());
+  /* Enter: form submit her ortamda gelmiyor (webview/gömülü klavye), doğrudan yakala */
+  $('omni').addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      navigate($('omni').value);
+      $('omni').blur();
+    } else if (e.key === 'Escape') {
+      e.target.blur();
+    }
+  });
 
   /* çeviri */
   $('translateClose').addEventListener('click', () => showModal('translateModal', false));

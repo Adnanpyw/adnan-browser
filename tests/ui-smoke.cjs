@@ -103,8 +103,6 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const { window } = dom;
   window.AB = fakeBridge();
   /* webview jsdom'da yok: etiket olarak davranması yeter. */
-  window.eval(backdropJs);
-  window.eval(dashJs);
   window.eval(appJs);
   await wait(160);
 
@@ -117,6 +115,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok(newtabHtml.includes('id="dashLinks"'), 'yeni sekme sayfası: hızlı erişim kutusu var');
   ok(newtabHtml.includes('id="dashTodos"'), 'yeni sekme sayfası: yapılacaklar kutusu var');
   ok(!html.includes('startPage'), 'index.html: eski startpage kaldırıldı (sekmeler her zaman görünür)');
+  ok(html.split('class="titlebar"').length - 1 === 1, 'index.html: tek başlık çubuğu (çift değil)');
+  ok(html.split('class="toolbar"').length - 1 === 1, 'index.html: tek adres çubuğu (çift değil)');
+  ok(html.includes('</body>') && html.includes('</html>'), 'index.html: belge düzgün kapanıyor');
   ok(window.document.querySelectorAll('webview').length === 1, 'webview oluşturuldu');
 
   console.log('ayarlar + kısayol şeridi');
