@@ -14,11 +14,29 @@
   src: url("fonts/roboto.woff2") format("woff2");
 }
 
+/* ANA TEMA = KARANLIK. Kırmızı vurgulu, turuncu-karanlıktan bağımsız kendi
+   paleti var; aşağıdaki data-theme="dark" kuralı yalnızca açıkça seçilirse uygulanır. */
 :root {
   --font: "Roboto", "Google Sans", "Product Sans", "Segoe UI", system-ui, sans-serif;
   --tabbar-h: 38px;
   --toolbar-h: 46px;
+
+  color-scheme: dark;
+  --bg: #0d0e12;
+  --chrome: #16181f;
+  --chrome-2: #1d2029;
+  --line: #2b2f3b;
+  --text: #eef1f7;
+  --muted: #98a0b3;
+  --accent: #e11d2e;
+  --accent-deep: #a10f1e;
+  --accent-soft: #2a1418;
+  --on-accent: #fff;
+  --tab-active: #22252f;
+  --shadow: 0 1px 3px rgba(0, 0, 0, .6);
+  --accent-line: #e11d2e;
 }
+html[data-theme="dark"] { color-scheme: dark; }
 /* Kırmızı-beyaz tema: beyaz zemin, ama kırmızı belirgin ve arayüz katmanları
    birbirinden ayrılsın diye çerçeve/şerit/kenarlık kırmızıya çalar. */
 html[data-theme="red"] {
@@ -493,3 +511,47 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
   font: inherit; font-size: 12.5px; cursor: pointer;
 }
 .quick button:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+/* --- karanlık temanın belirginlik katmanı --- */
+html[data-theme="dark"] .titlebar {
+  background: linear-gradient(180deg, #191c24 0%, #14161d 100%);
+  border-bottom: 2px solid var(--accent);
+}
+html[data-theme="dark"] .brand-mark { box-shadow: 0 0 0 1px rgba(225, 29, 46, .55), 0 4px 14px rgba(225, 29, 46, .35); }
+html[data-theme="dark"] .toolbar { background: #14161d; border-bottom: 1px solid var(--line); }
+html[data-theme="dark"] .tab { background: #171a22; border: 1px solid transparent; }
+html[data-theme="dark"] .tab.active {
+  background: var(--tab-active);
+  border-color: #353a49;
+  border-bottom-color: var(--accent);
+}
+html[data-theme="dark"] .tab.active::before {
+  content: ""; position: absolute; left: 8px; right: 8px; top: 0; height: 2px;
+  background: var(--accent); border-radius: 0 0 2px 2px;
+}
+html[data-theme="dark"] .tab { position: relative; }
+html[data-theme="dark"] .omnibox {
+  background: #10131a;
+  border: 1px solid #2f3442;
+}
+html[data-theme="dark"] .omnibox:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(225, 29, 46, .22);
+}
+html[data-theme="dark"] .nav:hover, html[data-theme="dark"] .btn:hover { background: #232734; }
+html[data-theme="dark"] .modal-card {
+  background: #16181f;
+  border: 1px solid #2f3442;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .7);
+}
+html[data-theme="dark"] .modal-head { border-bottom: 1px solid var(--line); }
+html[data-theme="dark"] .start-search { background: #14161d; border: 1px solid #2f3442; }
+html[data-theme="dark"] .start-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(225, 29, 46, .22); }
+html[data-theme="dark"] .shortcut { background: #16181f; border: 1px solid #2f3442; }
+html[data-theme="dark"] .shortcut:hover { border-color: var(--accent); background: var(--accent-soft); }
+html[data-theme="dark"] .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+html[data-theme="dark"] .perf { background: #16181f; border: 1px solid #2f3442; }
+html[data-theme="dark"] .panel-search, html[data-theme="dark"] textarea, html[data-theme="dark"] input[type="text"], html[data-theme="dark"] input[type="password"], html[data-theme="dark"] input[type="email"], html[data-theme="dark"] select {
+  background: #10131a; color: var(--text); border-color: #2f3442;
+}
+html[data-theme="dark"] .bookmarks { background: #12141b; border-bottom: 1px solid var(--line); }

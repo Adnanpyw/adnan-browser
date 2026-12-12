@@ -629,7 +629,7 @@ async function openAbout() {
 
 /* ---------------- ayarlar ---------------- */
 function applyTheme(name) {
-  const t = name === 'orange' ? 'orange' : 'red';
+  const t = ['dark', 'red', 'orange'].includes(name) ? name : 'dark';
   document.documentElement.setAttribute('data-theme', t);
 }
 async function openSettings() {
@@ -706,7 +706,8 @@ function menuAction(act) {
   else if (act === 'perf') startPerf();
   else if (act === 'translate') openTranslate();
   else if (act === 'theme') {
-    const next = cfg.theme === 'red' ? 'orange' : 'red';
+    const order = ['dark', 'red', 'orange'];
+    const next = order[(order.indexOf(cfg.theme) + 1) % order.length];
     window.AB.settings.set({ theme: next }).then(s => { cfg = s; applyTheme(cfg.theme); });
   } else if (act === 'profile') { paintProfile(); showModal('accountModal', true); }
   else if (act === 'about') openAbout();

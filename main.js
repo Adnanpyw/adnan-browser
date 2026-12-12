@@ -36,7 +36,7 @@ function writeJson(file, data) {
 
 const settings = Object.assign(
   {
-    theme: 'red',
+    theme: 'dark',
     blockAds: true,
     homepage: 'https://www.google.com',
     search: 'google',
@@ -207,7 +207,7 @@ function createWindow() {
     minWidth: 640,
     minHeight: 460,
     show: false,
-    backgroundColor: settings.theme === 'orange' ? '#0b0a09' : '#ffffff',
+    backgroundColor: settings.theme === 'red' ? '#ffffff' : '#0d0e12',
     /* Çerçevesiz pencere + arayüzdeki `-webkit-app-region: drag`.
        Dikkat: başlık çubuğunu kaplayan bir çocuk öğeye `no-drag`
        verilirse pencere hiç sürüklenemez (bkz. tools/drag-test.ps1). */
