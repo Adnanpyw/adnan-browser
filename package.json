@@ -1,6 +1,6 @@
 {
   "name": "adnan-browser",
-  "version": "0.5.0",
+  "version": "0.5.2",
   "description": "Chromium gömülü masaüstü tarayıcı: sekmeler, adres çubuğu, yer imleri, şifre kasası, reklam engelleyici",
   "main": "main.js",
   "private": true,

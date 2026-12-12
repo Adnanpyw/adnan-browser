@@ -22,6 +22,15 @@
   /* Her sahne: fragment shader gövdesi. Ortak değişkenler:
      u_res (çözünürlük), u_time (saniye), u_mouse (0..1), u_hue (ana renk kayması) */
   const SCENES = {
+    /* Orijinal görünüm: düz renk. Shader bile çalışmaz, göz yormaz. */
+    flat: {
+      name: 'Düz renk (animasyon yok)',
+      body: `
+        void main(){
+          vec3 c = vec3(0.070, 0.063, 0.055);
+          gl_FragColor = vec4(c, 1.0);
+        }`
+    },
     aurora: {
       name: 'Kuzey Işıkları',
       body: `
@@ -385,7 +394,9 @@
          sıfırlanıp animasyonu geriye sarıyordu (mermiler "donuyordu"). */
       const now = performance.now();
       gl.uniform2f(loc.res, canvas.width, canvas.height);
-      gl.uniform1f(loc.time, Math.max(0, (now - start) / 1000));
+      /* Animasyon hızı: 0.45 yavaş, 1 normal, 2 hızlı (Ayarlar > Görünüm) */
+      const rate = window.__ANIM_RATE || 1;
+      gl.uniform1f(loc.time, Math.max(0, (now - start) / 1000) * rate);
       gl.uniform2f(loc.mouse, mouse.x, mouse.y);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
@@ -440,6 +451,6 @@
   root.createBackdrop = createBackdrop;
   root.BACKDROP_SCENES = SCENES;
   /* yeni sekme sayfası ayar okuyamadığında bu sahne açılır */
-  root.BACKDROP_DEFAULT = 'bullet';
+  root.BACKDROP_DEFAULT = 'flat';
   if (typeof module !== 'undefined' && module.exports) module.exports = { createBackdrop, SCENES };
 })(typeof window !== 'undefined' ? window : globalThis);

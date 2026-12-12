@@ -14,28 +14,31 @@
   src: url("fonts/roboto.woff2") format("woff2");
 }
 
-/* ANA TEMA = KARANLIK. Kırmızı vurgulu, turuncu-karanlıktan bağımsız kendi
-   paleti var; aşağıdaki data-theme="dark" kuralı yalnızca açıkça seçilirse uygulanır. */
+/* ANA TEMA = TURUNCU-KARANLIK (varsayılan). Aşağıdaki :root bu paleti tanımlar;
+   kırmızı-beyaz ve özel tema seçilirse data-theme kuralları üzerine yazar. */
 :root {
   --font: "Roboto", "Google Sans", "Product Sans", "Segoe UI", system-ui, sans-serif;
   --tabbar-h: 38px;
   --toolbar-h: 46px;
 
   color-scheme: dark;
-  --bg: #0d0e12;
-  --chrome: #16181f;
-  --chrome-2: #1d2029;
-  --line: #2b2f3b;
-  --text: #eef1f7;
-  --muted: #98a0b3;
-  --accent: #e11d2e;
-  --accent-deep: #a10f1e;
-  --accent-soft: #2a1418;
+  --bg: #12100e;
+  --chrome: #1b1815;
+  --chrome-2: #231f1a;
+  --line: #332c25;
+  --text: #f3ede6;
+  --muted: #a99e91;
+  --accent: #f97316;
+  --accent-deep: #c2410c;
+  --accent-soft: #2e1f12;
   --on-accent: #fff;
-  --tab-active: #22252f;
+  --tab-active: #2a241d;
   --shadow: 0 1px 3px rgba(0, 0, 0, .6);
-  --accent-line: #e11d2e;
+  --accent-line: #f97316;
 }
+/* "Orijinal tema": aynı turuncu-karanlık, ama tamamen düz renk — arka plan
+   animasyonu ve gradyan yok. */
+html[data-theme="orange-flat"] { color-scheme: dark; }
 html[data-theme="dark"] { color-scheme: dark; }
 /* Kırmızı-beyaz tema: beyaz zemin, ama kırmızı belirgin ve arayüz katmanları
    birbirinden ayrılsın diye çerçeve/şerit/kenarlık kırmızıya çalar. */
@@ -795,3 +798,8 @@ html[data-theme="dark"] .bookmarks { background: #12141b; border-bottom: 1px sol
 :root.hide-translate #btnTranslate { display: none !important; }
 :root.compact-tabs .tab { max-width: 130px; }
 :root.round-tabs .tab { border-radius: 16px; }
+
+/* Orijinal tema: düz renk — hiçbir arka plan animasyonu görünmez */
+:root.flat-bg #dashCanvas, :root[data-theme="orange-flat"] #dashCanvas { display: none !important; }
+:root.flat-bg .dash-scrim, :root[data-theme="orange-flat"] .dash-scrim { display: none !important; }
+:root[data-theme="orange-flat"], :root[data-theme="orange-flat"] body { background: var(--bg); }

@@ -205,6 +205,26 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   ok($('acAvatar').textContent === 'A', 'avatar baş harfi');
   ok($('acCard').hidden === false || $('acCard').hidden === '', 'hesap kartı göründü');
 
+  console.log('adres çubuğu');
+  /* jsdom'da webview gerçek değil: loadURL'i sayan bir sahte koyup
+     submit + keydown ikisini de gönderiyoruz; tek yükleme olmalı. */
+  /* Etkin sekmeyi bul ve onun webview'ine sayan bir loadURL koy.
+     (Önceki testler sekme açtığı için ilk webview etkin olmayabilir.) */
+  function activeWebview() {
+    const view = window.document.querySelector('.view.active') || window.document.querySelector('.view');
+    return view ? view.querySelector('webview') : null;
+  }
+  $('btnNewTab').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  await wait(120);
+  const wvA = activeWebview();
+  let loads = 0;
+  if (wvA) wvA.loadURL = () => { loads++; return Promise.resolve(); };
+  $('omni').value = 'example.com';
+  $('omniForm').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  $('omni').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  await wait(150);
+  ok(loads === 1, 'Enter tek yükleme yapıyor (çift yükleme yok): ' + loads);
+
   console.log('tema');
   $('accountClose').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   $('btnSettings').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
@@ -217,7 +237,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   $('btnSettingsApply').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
   await wait(220);
   ok(window.document.documentElement.getAttribute('data-theme') === 'orange', 'Uygula sonrası tema turuncuya geçti');
-  ok($('btnSettingsApply').disabled === true, 'kaydedilince Uygula pasifleşti');
+  ok($('btnSettingsApply').disabled === false, 'Uygula ikinci kez de basılabiliyor');
   /* özel tema: renk seçince :root değişkenine yazılmalı */
   $('setTheme').value = 'custom';
   $('setTheme').dispatchEvent(new window.Event('change', { bubbles: true }));

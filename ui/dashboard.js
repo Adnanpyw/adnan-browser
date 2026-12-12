@@ -314,6 +314,30 @@
     });
   }
 
+  /* Ana pencereden gelen canlı ayarlar (Uygula): tema renkleri + animasyon hızı */
+  function bindLook() {
+    if (!window.AB || !window.AB.onLook) return;
+    window.AB.onLook(look => {
+      if (!look) return;
+      const root = document.documentElement;
+      if (look.theme === 'custom') {
+        if (look.accent) { root.style.setProperty('--accent', look.accent); root.style.setProperty('--accent-soft', look.accent + '33'); }
+        if (look.bgColor) root.style.setProperty('--bg', look.bgColor);
+        if (look.fgColor) { root.style.setProperty('--text', look.fgColor); root.style.setProperty('--fg', look.fgColor); }
+      } else {
+        ['--accent', '--accent-soft', '--bg', '--text', '--fg'].forEach(k => root.style.removeProperty(k));
+        root.setAttribute('data-theme', look.theme || 'dark');
+      }
+      if (look.animSpeed) {
+        root.setAttribute('data-anim', look.animSpeed);
+        window.__ANIM_RATE = look.animSpeed === 'slow' ? 0.45 : look.animSpeed === 'fast' ? 2 : 1;
+      }
+      if (look.backdrop || look.backdropQuality) {
+        try { applyBackdrop({ backdrop: look.backdrop, backdropQuality: look.backdropQuality }); } catch { /* */ }
+      }
+    });
+  }
+
   /* ---------------- arka plan ---------------- */
   function applyBackdrop(cfg) {
     const canvas = $('dashCanvas');
@@ -404,6 +428,7 @@
     bindTodoForm();
     bindNote();
     bindOwnMusic();
+    bindLook();
     bindMusic();
     applyWidgets();
     loadStats();

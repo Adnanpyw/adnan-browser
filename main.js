@@ -36,7 +36,7 @@ function writeJson(file, data) {
 
 const settings = Object.assign(
   {
-    theme: 'dark',
+    theme: 'orange-flat',
     blockAds: true,
     homepage: 'https://www.google.com',
     search: 'google',
@@ -45,7 +45,7 @@ const settings = Object.assign(
     chill: false,
     chillVolume: 0.25,
     performance: 'balanced',
-    backdrop: 'bullet',
+    backdrop: 'flat',
     accent: '#e11d2e',
     bgColor: '#0d0e12',
     fgColor: '#e8eaf0',

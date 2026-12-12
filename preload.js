@@ -2,7 +2,14 @@
    contextIsolation açık olduğu için sayfaya yalnız bu sınırlı API verilir. */
 const { contextBridge, ipcRenderer } = require('electron');
 
+/* Ana pencere "Uygula" dediğinde açık sekmelere gönderilen arayüz ayarları */
+const lookListeners = [];
+ipcRenderer.on('look', (_e, look) => {
+  lookListeners.forEach(fn => { try { fn(look); } catch { /* */ } });
+});
+
 contextBridge.exposeInMainWorld('AB', {
+  onLook: fn => { if (typeof fn === 'function') lookListeners.push(fn); },
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     set: patch => ipcRenderer.invoke('settings:set', patch)

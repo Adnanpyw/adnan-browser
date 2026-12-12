@@ -12,7 +12,7 @@ const SEARCH = {
 };
 
 let cfg = {
-  theme: 'red', blockAds: true, homepage: 'https://www.google.com', search: 'google',
+  theme: 'orange-flat', blockAds: true, homepage: 'https://www.google.com', search: 'google',
   translateTo: 'tr', keySound: false, chill: false, chillVolume: 0.25,
   performance: 'balanced', startup: 'newtab'
 };
@@ -250,6 +250,13 @@ function navigate(text) {
   if (!tab) return;
   const raw = String(text || '').trim();
   if (!raw) return;
+  /* Aynı adres 250 ms içinde tekrar istendiyse yok say: Enter hem submit hem
+     keydown ile gelebiliyor ve sayfa iki kez yüklenip "F5 atılmış" gibi oluyordu. */
+  const nowTs = Date.now();
+  const target0 = isUrl(raw) ? toUrl(raw) : searchUrl(raw);
+  if (tab.lastNavUrl === target0 && nowTs - (tab.lastNavAt || 0) < 250) return;
+  tab.lastNavUrl = target0;
+  tab.lastNavAt = nowTs;
   const target = isUrl(raw) ? toUrl(raw) : searchUrl(raw);
   tab.url = target;
   tab.title = hostOf(target) || target;
@@ -857,7 +864,9 @@ function menuAction(act) {
     root.classList.toggle('hide-translate', !val('setShowTranslate'));
     root.classList.toggle('compact-tabs', !!val('setCompactTabs'));
     root.classList.toggle('round-tabs', !!val('setRoundTabs'));
-    root.setAttribute('data-anim', String(val('setAnimSpeed')));
+    const sp = String(val('setAnimSpeed'));
+    root.setAttribute('data-anim', sp);
+    window.__ANIM_RATE = sp === 'slow' ? 0.45 : sp === 'fast' ? 2 : 1;
   }
 
 /* ---------------- bağlama ---------------- */
@@ -891,10 +900,11 @@ function bind() {
     cfg = await window.AB.settings.set({ performance: e.target.value });
   });
 
+  /* Form submit yalnızca Enter'ı engeller; gezinmeyi keydown yapar.
+     İkisi birden gezinirse sayfa iki kez yükleniyor (F5 atılmış gibi). */
   $('omniForm').addEventListener('submit', e => {
     e.preventDefault();
-    navigate($('omni').value);
-    $('omni').blur();
+    e.stopPropagation();
   });
   $('omni').addEventListener('focus', e => e.target.select());
   /* Enter: form submit her ortamda gelmiyor (webview/gömülü klavye), doğrudan yakala */
@@ -1036,12 +1046,17 @@ function bind() {
     note.textContent = on
       ? 'Kaydedilmemiş değişiklik var — Uygula\'ya bas'
       : 'Değişiklikler Uygula\'ya basınca geçerli olur';
+    /* Uygula hiç kilitlenmez: aynı ayarı ikinci kez de uygulayabilmelisin */
     const btn = $('btnSettingsApply');
-    if (btn) btn.disabled = !on;
+    if (btn) btn.disabled = false;
   };
   const draftChanged = () => {
     const now = readForm();
-    return Object.keys(now).some(k => String(now[k]) !== String((cfg || {})[k]));
+    return Object.keys(now).some(k => {
+      const a1 = now[k], b1 = (cfg || {})[k];
+      if (typeof a1 === 'boolean' || typeof b1 === 'boolean') return !!a1 !== !!b1;
+      return String(a1 ?? '') !== String(b1 ?? '');
+    });
   };
   const syncCustomBox = () => {
     const box = $('customThemeBox');
@@ -1063,10 +1078,28 @@ function bind() {
     cfg = await window.AB.settings.set(values);
     applyTheme(cfg.theme);
     applyCustomColors(cfg);
+    applyLook();
     $('btnShield').classList.toggle('off', !cfg.blockAds);
     if (window.__dash) window.__dash.applyBackdrop(cfg);
     chillApply();
+    /* Orijinal (düz) temada arka plan animasyonu çalışmaz */
+    document.documentElement.classList.toggle('flat-bg', cfg.theme === 'orange-flat');
+    /* Açık sekmelerdeki yeni sekme sayfası da hemen güncellensin */
+    broadcastLook();
     markDirty(false);
+  }
+
+  /* Açık sekmelerdeki sayfalara arayüz ayarlarını ilet */
+  function broadcastLook() {
+    const look = {
+      theme: cfg.theme, accent: cfg.accent, bgColor: cfg.bgColor, fgColor: cfg.fgColor,
+      backdrop: cfg.backdrop, backdropQuality: cfg.backdropQuality, animSpeed: cfg.animSpeed
+    };
+    tabs.forEach(t => {
+      try {
+        if (t.view && t.view.isConnected) t.view.send('look', look);
+      } catch { /* webview henüz hazır değil */ }
+    });
   }
   $('btnSettingsApply') && $('btnSettingsApply').addEventListener('click', () => {
     applySettings().catch(() => {});
@@ -1112,7 +1145,7 @@ function bind() {
   try {
     cfg = await window.AB.settings.get();
   } catch {
-    cfg = { theme: 'dark', blockAds: true, search: 'google', translateTo: 'tr', homepage: 'https://www.google.com', startup: 'newtab' };
+    cfg = { theme: 'orange-flat', blockAds: true, search: 'google', translateTo: 'tr', homepage: 'https://www.google.com', startup: 'newtab' };
   }
   try { applyTheme(cfg.theme); } catch { /* yok */ }
   $('btnShield').classList.toggle('off', !cfg.blockAds);
