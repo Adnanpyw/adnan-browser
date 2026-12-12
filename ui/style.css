@@ -1,24 +1,143 @@
 /* Adnan Browser — arayüz stilleri. İki tema: kırmızı-aydınlık / turuncu-karanlık. */
 
+/* Google'ın arayüz yazı tipi Roboto. Dosya uygulamayla birlikte gelir
+   (ui/fonts/roboto.woff2) — internet olmadan da aynı görünür. Değişken font:
+   400-700 arası tüm kalınlıklar bu tek dosyadan çıkar.
+   Not: Google Sans/Product Sans Google'a özeldir, lisansı dışına çıkarılamaz;
+   Google'ın ürünlerinde kullandığı açık lisanslı yazı tipi Roboto'dur. */
+@font-face {
+  font-family: "Roboto";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("fonts/roboto.woff2") format("woff2");
+}
+
 :root {
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: "Roboto", "Google Sans", "Product Sans", "Segoe UI", system-ui, sans-serif;
   --tabbar-h: 38px;
   --toolbar-h: 46px;
 }
+/* Kırmızı-beyaz tema: beyaz zemin, ama kırmızı belirgin ve arayüz katmanları
+   birbirinden ayrılsın diye çerçeve/şerit/kenarlık kırmızıya çalar. */
 html[data-theme="red"] {
   color-scheme: light;
   --bg: #ffffff;
-  --chrome: #f6f3f4;
+  --chrome: #fdf1f2;          /* başlık + araç çubuğu: hafif kırmızı-beyaz */
   --chrome-2: #ffffff;
-  --line: #e6dcde;
-  --text: #1b1416;
-  --muted: #7c6a6e;
+  --line: #f2bfc5;            /* kenarlıklar: soluk kırmızı, gri değil */
+  --text: #2a0f13;
+  --muted: #8d5b61;
   --accent: #e11d2e;
   --accent-deep: #a10f1e;
-  --accent-soft: #fde8ea;
+  --accent-soft: #fde4e7;
   --on-accent: #fff;
   --tab-active: #ffffff;
-  --shadow: 0 1px 3px rgba(27, 20, 22, .08);
+  --shadow: 0 1px 4px rgba(190, 18, 42, .14);
+  --accent-line: #e11d2e;
+}
+
+/* --- kırmızı beyaz temanın belirginlik katmanı --- */
+html[data-theme="red"] .titlebar {
+  background: linear-gradient(180deg, #ffffff 0%, #fdeef0 100%);
+  border-bottom: 2px solid var(--accent);
+}
+html[data-theme="red"] .brand-mark {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(225, 29, 46, .35);
+}
+html[data-theme="red"] .brand-name {
+  color: var(--accent-deep);
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+html[data-theme="red"] .toolbar {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+html[data-theme="red"] .tab {
+  border: 1px solid transparent;
+  border-bottom: none;
+}
+html[data-theme="red"] .tab.active {
+  background: #fff;
+  border-color: var(--accent);
+  border-bottom: 2px solid #fff;
+  box-shadow: 0 -3px 0 var(--accent) inset;
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+html[data-theme="red"] .tab.active::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  border-radius: 9px 9px 0 0;
+  background: var(--accent);
+}
+html[data-theme="red"] .tab { position: relative; }
+html[data-theme="red"] .omnibox {
+  border: 1.5px solid var(--line);
+  background: #fff;
+}
+html[data-theme="red"] .omnibox:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+html[data-theme="red"] .nav {
+  color: var(--accent-deep);
+}
+html[data-theme="red"] .nav:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+html[data-theme="red"] .bookmarks {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+html[data-theme="red"] .bm {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--accent-deep);
+}
+html[data-theme="red"] .bm:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+html[data-theme="red"] .start-mark {
+  background: var(--accent);
+  box-shadow: 0 10px 30px rgba(225, 29, 46, .3);
+}
+html[data-theme="red"] .start-search {
+  border: 1.5px solid var(--line);
+  background: #fff;
+}
+html[data-theme="red"] .start-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+html[data-theme="red"] .shortcut {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--accent-deep);
+}
+html[data-theme="red"] .shortcut:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+html[data-theme="red"] .modal-card {
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+}
+html[data-theme="red"] .btn.primary {
+  box-shadow: 0 2px 8px rgba(225, 29, 46, .28);
+}
+html[data-theme="red"] .perf {
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
 }
 html[data-theme="orange"] {
   color-scheme: dark;
@@ -278,3 +397,99 @@ label.line { margin-bottom: 14px; }
   width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 13px;
 }
 .vbtn:hover { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------------- yeni bileşenler (0.2) ---------------- */
+.nav.off { opacity: .42; }
+
+/* sistem paneli */
+/* Menü (z 60) panelin üstünde kalmalı ve menü kapanınca panel açık kalsın. */
+.perf {
+  position: fixed;
+  top: calc(var(--tabbar-h) + var(--toolbar-h) + 8px);
+  right: 10px;
+  z-index: 55;
+  width: 296px;
+  padding: 14px;
+  background: var(--chrome-2);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 14px 36px rgba(0,0,0,.3);
+}
+.perf header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.perf h3 { margin: 0; font-size: 13.5px; }
+.perf .x { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; }
+.gauge { margin-bottom: 11px; }
+.gauge-row { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+.gauge-row b { color: var(--text); font-weight: 600; }
+.bar { height: 7px; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--accent); transition: width .45s ease; }
+.bar.small { height: 4px; margin-top: 5px; }
+
+/* panel (geçmiş / indirilenler / sekmeler / uzantılar) */
+.wide-card { width: min(720px, 92vw); max-height: 84vh; overflow: auto; }
+.panel-actions { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.panel-search { flex: 1; min-width: 180px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
+.panel-list { display: flex; flex-direction: column; gap: 6px; }
+.prow {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--chrome);
+}
+.prow.active { border-color: var(--accent); }
+.pmeta { flex: 1; min-width: 0; }
+.ptitle { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.ptitle:hover { color: var(--accent); }
+.purl { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pwhen { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.pbtn { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; padding: 4px 6px; border-radius: 6px; }
+.pbtn:hover { background: var(--accent-soft); color: var(--accent); }
+
+/* lisans sertifikası */
+.cert {
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  padding: 18px;
+  background:
+    radial-gradient(120% 120% at 100% 0%, var(--accent-soft), transparent 60%),
+    var(--chrome);
+  margin: 10px 0 16px;
+}
+.cert-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.cert-mark {
+  width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 20px;
+}
+.cert-title { font-size: 14.5px; font-weight: 700; }
+.cert-sub { font-size: 11.5px; color: var(--muted); }
+.cert-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 12px; font-size: 12px; }
+.cert-grid dt { color: var(--muted); }
+.cert-grid dd { margin: 0; font-family: ui-monospace, monospace; }
+.cert-note { font-size: 11.5px; color: var(--muted); line-height: 1.55; margin: 0 0 12px; }
+.cert-note a { color: var(--accent); }
+.cert-foot { display: flex; justify-content: space-between; align-items: flex-end; font-size: 11px; color: var(--muted); }
+.cert-foot .sign { font-family: "Segoe Script", cursive; font-size: 15px; color: var(--text); }
+.badge { font-size: 11px; color: var(--muted); font-weight: 400; font-family: var(--font); }
+.lic { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.licrow { display: grid; grid-template-columns: 160px 220px 1fr; gap: 10px; font-size: 12px; padding: 6px 8px; border-radius: 8px; background: var(--chrome); }
+.licname { color: var(--accent); }
+.licnote { color: var(--muted); }
+
+/* hesap kartı */
+.profile-card { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--chrome); border: 1px solid var(--line); }
+.avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+/* çeviri */
+textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 13px; resize: vertical; margin-bottom: 10px; }
+.ok { font-size: 12px; color: var(--accent); min-height: 16px; }
+h4 { margin: 16px 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tab.priv .tab-title { color: var(--muted); font-style: italic; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+/* ayarlar penceresindeki kısayol şeridi */
+.quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.quick button {
+  padding: 7px 12px; border-radius: 9px;
+  border: 1px solid var(--line); background: var(--chrome-2); color: var(--text);
+  font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.quick button:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }

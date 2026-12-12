@@ -21,6 +21,34 @@ contextBridge.exposeInMainWorld('AB', {
     add: entry => ipcRenderer.invoke('vault:add', entry),
     remove: id => ipcRenderer.invoke('vault:remove', id)
   },
+  profile: {
+    get: () => ipcRenderer.invoke('profile:get'),
+    set: p => ipcRenderer.invoke('profile:set', p)
+  },
+  history: {
+    list: q => ipcRenderer.invoke('history:list', q),
+    add: e => ipcRenderer.invoke('history:add', e),
+    remove: at => ipcRenderer.invoke('history:remove', at),
+    clear: () => ipcRenderer.invoke('history:clear')
+  },
+  downloads: {
+    list: () => ipcRenderer.invoke('downloads:list'),
+    remove: id => ipcRenderer.invoke('downloads:remove', id),
+    clear: () => ipcRenderer.invoke('downloads:clear'),
+    open: p => ipcRenderer.invoke('downloads:open', p),
+    folder: () => ipcRenderer.invoke('downloads:folder')
+  },
+  ext: {
+    list: () => ipcRenderer.invoke('ext:list'),
+    save: ext => ipcRenderer.invoke('ext:save', ext),
+    remove: id => ipcRenderer.invoke('ext:remove', id)
+  },
+  translate: (text, to) => ipcRenderer.invoke('translate', { text, to }),
+  sys: {
+    sample: () => ipcRenderer.invoke('sys:sample'),
+    gpu: () => ipcRenderer.invoke('sys:gpu')
+  },
+  about: () => ipcRenderer.invoke('about:info'),
   app: {
     openExternal: url => ipcRenderer.invoke('app:open-external', url),
     copy: text => ipcRenderer.invoke('app:copy', text),
@@ -31,5 +59,6 @@ contextBridge.exposeInMainWorld('AB', {
     maximize: () => ipcRenderer.invoke('win:maximize'),
     close: () => ipcRenderer.invoke('win:close')
   },
-  onOpenTab: cb => ipcRenderer.on('open-tab', (_e, url) => cb(url))
+  onOpenTab: cb => ipcRenderer.on('open-tab', (_e, url) => cb(url)),
+  onDownload: cb => ipcRenderer.on('dl-progress', (_e, rec) => cb(rec))
 });

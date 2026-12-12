@@ -1,10 +1,14 @@
 /* Adnan Browser — ana süreç.
-   Sekmeler, yer çubuğu, reklam engelleyici, şifre kasası ve indirme yönetimi burada.
-   Arayüz: ui/ (index.html). Sekmeler <webview> etiketiyle, ayrı süreçlerde çalışır. */
-const { app, BrowserWindow, ipcMain, session, shell, Menu, clipboard } = require('electron');
+   Sekmeler, adres çubuğu, reklam engelleyici, şifre kasası, indirmeler, geçmiş,
+   uzantılar, çeviri, sistem ölçerleri ve lisans burada.
+   Sekmeler <webview> etiketiyle ayrı süreçlerde çalışır. */
+const {
+  app, BrowserWindow, ipcMain, session, shell, Menu, clipboard, dialog
+} = require('electron');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const sysinfo = require('./tools/sysinfo.cjs');
 
 const ROOT = __dirname;
 const USER_DATA = app.getPath('userData');
@@ -12,6 +16,10 @@ const VAULT_FILE = path.join(USER_DATA, 'vault.json');
 const BOOKMARKS_FILE = path.join(USER_DATA, 'bookmarks.json');
 const SETTINGS_FILE = path.join(USER_DATA, 'settings.json');
 const STATE_FILE = path.join(USER_DATA, 'window.json');
+const DOWNLOADS_FILE = path.join(USER_DATA, 'downloads.json');
+const HISTORY_FILE = path.join(USER_DATA, 'history.json');
+const PROFILE_FILE = path.join(USER_DATA, 'profile.json');
+const EXT_DIR = path.join(USER_DATA, 'extensions');
 
 /* ---------------- basit depolama ---------------- */
 function readJson(file, fallback) {
@@ -27,7 +35,20 @@ function writeJson(file, data) {
 }
 
 const settings = Object.assign(
-  { theme: 'red', blockAds: true, homepage: 'https://www.google.com', search: 'google' },
+  {
+    theme: 'red',
+    blockAds: true,
+    homepage: 'https://www.google.com',
+    search: 'google',
+    translateTo: 'tr',
+    keySound: false,
+    chill: false,
+    chillVolume: 0.25,
+    performance: 'balanced',
+    startup: 'newtab',
+    confirmQuit: false,
+    languages: ['tr']
+  },
   readJson(SETTINGS_FILE, {})
 );
 const saveSettings = () => writeJson(SETTINGS_FILE, settings);
@@ -112,33 +133,84 @@ function isBlocked(url) {
 }
 
 function installAdBlock(ses) {
-  ses.webRequest.onBeforeRequest((details, cb) => {
+  ses.webRequest.onBeforeRequest({ urls: ['*://*/*'] }, (details, cb) => {
     cb({ cancel: isBlocked(details.url) });
   });
 }
 
+/* ---------------- sistem ölçerleri ---------------- */
+const monitor = sysinfo.createMonitor();
+
+/* ---------------- indirmeler / geçmiş ---------------- */
+const downloads = sysinfo.downloadStore(DOWNLOADS_FILE);
+const history = sysinfo.historyStore(HISTORY_FILE);
+
+/* ---------------- uzantılar ----------------
+   Chrome eklentisi yüklemek README'de anlatılan sınırdır (imzalı değilse
+   yüklenemez). Burada kendi "içerik betiği" eklentilerimiz var: kullanıcı
+   site alan adı + JS yazar, o siteye girildiğinde betik çalışır. */
+function extensionList() {
+  fs.mkdirSync(EXT_DIR, { recursive: true });
+  return fs.readdirSync(EXT_DIR).filter(f => f.endsWith('.json')).map(f => {
+    const ext = readJson(path.join(EXT_DIR, f), null);
+    return ext ? { id: f.replace(/\.json$/, ''), ...ext } : null;
+  }).filter(Boolean);
+}
+function extensionSave(ext) {
+  const id = ext.id || crypto.randomUUID();
+  writeJson(path.join(EXT_DIR, id + '.json'), {
+    name: String(ext.name || 'Adsız eklenti').slice(0, 60),
+    match: String(ext.match || '').trim(),
+    code: String(ext.code || ''),
+    enabled: ext.enabled !== false
+  });
+  return id;
+}
+function extensionRemove(id) {
+  try { fs.unlinkSync(path.join(EXT_DIR, id + '.json')); } catch { /* yok */ }
+  return true;
+}
+
+/* ---------------- GPU / performans ---------------- */
+function applyPerformance() {
+  if (!win || win.isDestroyed()) return settings.performance;
+  const mode = settings.performance;
+  if (mode === 'ultra') {
+    /* En yüksek kalite: donanım hızlandırma açık, sekme kısıtlaması yok. */
+    win.webContents.setBackgroundThrottling(false);
+  } else if (mode === 'max') {
+    /* En yüksek hız: arka plan sekmeleri kısıtlansın. */
+    win.webContents.setBackgroundThrottling(true);
+  } else {
+    win.webContents.setBackgroundThrottling(true);
+  }
+  return mode;
+}
+
 /* ---------------- pencere ---------------- */
 let win = null;
-/* Pencere konumu/boyutu son kapanıştaki gibi açılsın. */
-/* Yalnızca boyut saklanır. Konum saklanmıyor: pencere küçültülmüşken
-   Windows -32000,-32000 bildiriyor ve uygulama ekran dışında açılıyordu. */
 let uiState = Object.assign({ w: 1280, h: 820, maximized: false }, readJson(STATE_FILE, {}) || {});
 uiState.x = null;
 uiState.y = null;
+
+const APP_VERSION = app.getVersion();
+const LICENSE_ID = crypto.createHash('sha256')
+  .update(USER_DATA + '|adnan-browser')
+  .digest('hex')
+  .slice(0, 12)
+  .toUpperCase();
 
 function createWindow() {
   win = new BrowserWindow({
     width: uiState.w,
     height: uiState.h,
-    x: uiState.x == null ? undefined : uiState.x,
-    y: uiState.y == null ? undefined : uiState.y,
     minWidth: 640,
     minHeight: 460,
     show: false,
     backgroundColor: settings.theme === 'orange' ? '#0b0a09' : '#ffffff',
-    /* `frame: false` Windows'ta pencereyi "sürüklenemez" işaretliyordu;
-       arayüzdeki `-webkit-app-region: drag` bunu düzeltmiyordu.
-       Gizli başlık çubuğu: pencere normal sürüklenir, butonlar bizim arayüzde kalır. */
+    /* Çerçevesiz pencere + arayüzdeki `-webkit-app-region: drag`.
+       Dikkat: başlık çubuğunu kaplayan bir çocuk öğeye `no-drag`
+       verilirse pencere hiç sürüklenemez (bkz. tools/drag-test.ps1). */
     frame: false,
     webPreferences: {
       preload: path.join(ROOT, 'preload.js'),
@@ -149,7 +221,10 @@ function createWindow() {
     }
   });
   if (uiState.maximized) win.maximize();
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => {
+    win.show();
+    applyPerformance();
+  });
   win.loadFile(path.join(ROOT, 'ui', 'index.html'));
 
   const remember = () => {
@@ -165,7 +240,6 @@ function createWindow() {
   win.on('move', remember);
   win.on('closed', () => { win = null; });
 
-  /* Yeni pencere isteklerini kendi sekmemizde aç */
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) win.webContents.send('open-tab', url);
     else if (url && url !== 'about:blank') shell.openExternal(url);
@@ -173,7 +247,77 @@ function createWindow() {
   });
 }
 
-/* İzinler: yalnızca yaygın olanlara izin, gerisi sorulmadan reddedilir. */
+/* Her <webview> açıldığında kurulum: reklam engeli, yeni pencere, indirme. */
+function attachWebview(wc) {
+  installAdBlock(session.fromPartition(wc.session.partition || 'persist:main'));
+
+  wc.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) {
+      if (win) win.webContents.send('open-tab', url);
+      return { action: 'deny' };
+    }
+    return { action: 'deny' };
+  });
+
+  wc.on('will-navigate', (_e, url) => {
+    history.add({ url, title: url });
+  });
+  wc.on('did-navigate', (_e, url) => {
+    history.add({ url, title: url });
+    const exts = extensionList().filter(x => x.enabled && x.match);
+    if (exts.length) {
+      const code = exts
+        .filter(x => url.toLowerCase().includes(String(x.match).toLowerCase()))
+        .map(x => 'try{' + x.code + '}catch(e){console.warn("eklenti:",e)}')
+        .join('\n');
+      if (code) wc.executeJavaScript(code).catch(() => {});
+    }
+  });
+
+  wc.session.on('will-download', (_e, item) => {
+    const rec = {
+      id: crypto.randomUUID(),
+      name: item.getFilename(),
+      url: item.getURL(),
+      path: '',
+      total: item.getTotalBytes(),
+      got: 0,
+      state: 'started',
+      at: Date.now()
+    };
+    downloads.add(rec);
+    item.on('updated', (_ev, state) => {
+      rec.got = item.getReceivedBytes();
+      rec.total = item.getTotalBytes() || rec.total;
+      rec.state = state === 'progressing' ? 'started' : state;
+      if (win) win.webContents.send('dl-progress', rec);
+    });
+    item.once('done', (_ev, state) => {
+      rec.state = state;
+      rec.path = item.getSavePath ? item.getSavePath() : '';
+      writeJson(DOWNLOADS_FILE, downloads.list());
+      if (win) win.webContents.send('dl-progress', rec);
+    });
+  });
+}
+
+app.on('web-contents-created', (_e, wc) => {
+  if (wc.getType() === 'webview') attachWebview(wc);
+});
+
+/* ---------------- GPU bilgisi ---------------- */
+function gpuInfo() {
+  const info = app.getGPUFeatureStatus ? app.getGPUFeatureStatus() : {};
+  const enabled = Object.values(info).filter(v => String(v).startsWith('enabled')).length;
+  return {
+    status: info,
+    enabled,
+    hardware: enabled > 0,
+    name: sysinfo.detectGpuName()
+  };
+}
+
+/* İzinler: yaygın olanlara izin, gerisi reddedilir. */
 function hardenPermissions() {
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => {
     const ok = ['fullscreen', 'clipboard-sanitized-write', 'media', 'notifications'].includes(permission);
@@ -187,6 +331,7 @@ ipcMain.handle('settings:get', () => settings);
 ipcMain.handle('settings:set', (_e, patch) => {
   Object.assign(settings, patch || {});
   saveSettings();
+  if (patch && 'performance' in patch) applyPerformance();
   return settings;
 });
 
@@ -231,6 +376,87 @@ ipcMain.handle('vault:remove', (_e, id) => {
   return true;
 });
 
+/* Profil: ad + e-posta (cihazda, şifresiz - parola değil, kimlik bilgisi) */
+ipcMain.handle('profile:get', () => readJson(PROFILE_FILE, { name: '', email: '' }));
+ipcMain.handle('profile:set', (_e, p) => {
+  const cur = readJson(PROFILE_FILE, {});
+  const next = {
+    name: String((p && p.name) || cur.name || '').slice(0, 60),
+    email: String((p && p.email) || cur.email || '').slice(0, 120),
+    at: Date.now()
+  };
+  writeJson(PROFILE_FILE, next);
+  return next;
+});
+
+/* Geçmiş */
+ipcMain.handle('history:list', (_e, q) => history.search(q));
+ipcMain.handle('history:add', (_e, e) => history.add(e));
+ipcMain.handle('history:remove', (_e, at) => history.remove(at));
+ipcMain.handle('history:clear', () => history.clear());
+
+/* İndirilenler */
+ipcMain.handle('downloads:list', () => downloads.list());
+ipcMain.handle('downloads:remove', (_e, id) => downloads.remove(id));
+ipcMain.handle('downloads:clear', () => downloads.clear());
+ipcMain.handle('downloads:open', (_e, p) => {
+  if (p && fs.existsSync(p)) shell.openPath(p);
+  return true;
+});
+ipcMain.handle('downloads:folder', () => {
+  const dir = app.getPath('downloads');
+  shell.openPath(dir);
+  return dir;
+});
+
+/* Uzantılar */
+ipcMain.handle('ext:list', () => extensionList());
+ipcMain.handle('ext:save', (_e, ext) => extensionSave(ext || {}));
+ipcMain.handle('ext:remove', (_e, id) => extensionRemove(id));
+
+/* Çeviri: Google'ın herkese açık gtx ucu (anahtar istemez) */
+ipcMain.handle('translate', async (_e, { text, to }) => {
+  const q = String(text || '').slice(0, 4000);
+  const target = String(to || settings.translateTo || 'tr');
+  if (!q.trim()) return { ok: false, error: 'boş metin' };
+  const url =
+    'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=' +
+    encodeURIComponent(target) + '&dt=t&q=' + encodeURIComponent(q);
+  try {
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 AdnanBrowser' } });
+    if (!r.ok) return { ok: false, error: 'HTTP ' + r.status };
+    const j = await r.json();
+    const out = (j[0] || []).map(x => x[0]).join('');
+    return { ok: true, text: out, from: j[2] || 'auto', to: target };
+  } catch (err) {
+    return { ok: false, error: String(err.message || err) };
+  }
+});
+
+/* Sistem ölçerleri */
+ipcMain.handle('sys:sample', () => monitor.sample());
+ipcMain.handle('sys:gpu', () => gpuInfo());
+
+/* Lisans / sertifika bilgisi */
+ipcMain.handle('about:info', () => ({
+  app: 'Adnan Browser',
+  version: APP_VERSION,
+  licenseId: LICENSE_ID,
+  electron: process.versions.electron,
+  chrome: process.versions.chrome,
+  node: process.versions.node,
+  platform: process.platform,
+  arch: process.arch,
+  userData: USER_DATA,
+  licenses: [
+    { name: 'Adnan Browser', license: 'MIT', holder: 'Adnanpyw', note: 'Bu uygulamanın kendi kodu' },
+    { name: 'Electron', license: 'MIT', holder: 'OpenJS Foundation', note: 'Chromium gömülü çalışma ortamı' },
+    { name: 'Chromium', license: 'BSD-3-Clause ve ek lisanslar', holder: 'The Chromium Authors', note: 'Tarayıcı motoru' },
+    { name: 'Node.js', license: 'MIT', holder: 'OpenJS Foundation', note: 'Ana süreç çalışma ortamı' },
+    { name: 'electron-builder', license: 'MIT', holder: 'electron-userland', note: 'Yalnızca paketleme' }
+  ]
+}));
+
 ipcMain.handle('app:open-external', (_e, url) => { shell.openExternal(url); return true; });
 ipcMain.handle('app:copy', (_e, text) => { clipboard.writeText(String(text || '')); return true; });
 ipcMain.handle('app:quit', () => { app.quit(); return true; });
@@ -258,4 +484,6 @@ app.on('window-all-closed', () => {
 });
 
 /* Test için dışa aktarım (npm test) */
-module.exports = { isBlocked, deriveKey, encryptJson, decryptJson, AD_HOSTS };
+module.exports = {
+  isBlocked, deriveKey, encryptJson, decryptJson, AD_HOSTS, extensionList, gpuInfo
+};

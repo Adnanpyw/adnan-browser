@@ -8,11 +8,18 @@ const SEARCH = {
   yandex: 'https://yandex.com/search/?text='
 };
 
-let cfg = { theme: 'red', blockAds: true, homepage: 'https://www.google.com', search: 'google' };
+let cfg = {
+  theme: 'red', blockAds: true, homepage: 'https://www.google.com', search: 'google',
+  translateTo: 'tr', keySound: false, chill: false, chillVolume: 0.25,
+  performance: 'balanced', startup: 'newtab'
+};
 let bookmarks = [];
+let profile = { name: '', email: '' };
 const tabs = [];
 let activeId = null;
 let seq = 0;
+let perfTimer = null;
+let chillCtx = null;
 
 /* ---------------- yardımcılar ---------------- */
 function isUrl(text) {
@@ -45,26 +52,52 @@ function hostOf(url) {
     return url;
   }
 }
+function bytes(n) {
+  const v = Number(n) || 0;
+  if (v > 1073741824) return (v / 1073741824).toFixed(1) + ' GB';
+  if (v > 1048576) return (v / 1048576).toFixed(0) + ' MB';
+  if (v > 1024) return (v / 1024).toFixed(0) + ' KB';
+  return v + ' B';
+}
+function ago(ts) {
+  const d = Math.floor((Date.now() - ts) / 1000);
+  if (d < 60) return 'şimdi';
+  if (d < 3600) return Math.floor(d / 60) + ' dk önce';
+  if (d < 86400) return Math.floor(d / 3600) + ' saat önce';
+  return Math.floor(d / 86400) + ' gün önce';
+}
+function clock(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString('tr-TR') + ' ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+}
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
 
 /* ---------------- sekmeler ---------------- */
 function activeTab() {
   return tabs.find(t => t.id === activeId) || null;
 }
 
-function createTab(url, activate = true) {
+function createTab(url, opts = {}) {
   const id = ++seq;
+  const priv = !!opts.private;
   const wrap = document.createElement('div');
   wrap.className = 'view';
   wrap.dataset.id = String(id);
 
   const view = document.createElement('webview');
   view.setAttribute('allowpopups', 'false');
-  view.setAttribute('partition', 'persist:main');
+  /* Gizli sekme ayrı bir oturum kullanır: çerezler normal sekmelerle karışmaz. */
+  view.setAttribute('partition', priv ? 'private-' + id : 'persist:main');
   view.setAttribute('src', url || 'about:blank');
   wrap.appendChild(view);
   $('views').appendChild(wrap);
 
-  const tab = { id, wrap, view, url: url || '', title: 'Yeni sekme', loading: false };
+  const tab = { id, wrap, view, url: url || '', title: priv ? 'Gizli sekme' : 'Yeni sekme', loading: false, priv };
   tabs.push(tab);
 
   view.addEventListener('did-start-loading', () => {
@@ -84,6 +117,7 @@ function createTab(url, activate = true) {
     tab.url = e.url;
     syncOmnibox(tab);
     renderTabs();
+    if (!priv && /^https?:/i.test(e.url)) window.AB.history.add({ url: e.url, title: tab.title });
   });
   view.addEventListener('did-navigate-in-page', e => {
     if (e.isMainFrame) {
@@ -92,15 +126,15 @@ function createTab(url, activate = true) {
     }
   });
   view.addEventListener('did-fail-load', e => {
-    if (e.errorCode === -3) return; /* kullanıcı iptal etti */
+    if (e.errorCode === -3) return;
     tab.title = 'Açılamadı';
     renderTabs();
   });
   view.addEventListener('new-window', e => {
-    if (e.url && /^https?:/i.test(e.url)) createTab(e.url);
+    if (e.url && /^https?:/i.test(e.url)) createTab(e.url, { private: priv });
   });
 
-  if (activate) activateTab(id);
+  if (opts.activate !== false) activateTab(id);
   else renderTabs();
   return tab;
 }
@@ -139,15 +173,14 @@ function renderTabs() {
   const box = $('tabs');
   box.innerHTML = '';
   tabs.forEach(t => {
-    const el = document.createElement('div');
-    el.className = 'tab' + (t.id === activeId ? ' active' : '');
-    el.title = t.title || t.url || 'Sekme';
-    el.innerHTML =
-      '<span class="tab-fav">' + (t.loading ? '◌' : '●') + '</span>' +
+    const node = el('div', 'tab' + (t.id === activeId ? ' active' : '') + (t.priv ? ' priv' : ''));
+    node.title = t.title || t.url || 'Sekme';
+    node.innerHTML =
+      '<span class="tab-fav">' + (t.loading ? '◌' : t.priv ? '🕶' : '●') + '</span>' +
       '<span class="tab-title"></span>' +
       '<button class="tab-x" title="Sekmeyi kapat">✕</button>';
-    el.querySelector('.tab-title').textContent = t.title || hostOf(t.url) || 'Yeni sekme';
-    el.addEventListener('mousedown', e => {
+    node.querySelector('.tab-title').textContent = t.title || hostOf(t.url) || 'Yeni sekme';
+    node.addEventListener('mousedown', e => {
       if (e.button === 1) {
         e.preventDefault();
         closeTab(t.id);
@@ -155,11 +188,11 @@ function renderTabs() {
         activateTab(t.id);
       }
     });
-    el.querySelector('.tab-x').addEventListener('click', e => {
+    node.querySelector('.tab-x').addEventListener('click', e => {
       e.stopPropagation();
       closeTab(t.id);
     });
-    box.appendChild(el);
+    box.appendChild(node);
   });
 }
 
@@ -197,12 +230,10 @@ function renderBookmarks() {
   const box = $('bookmarks');
   box.innerHTML = '';
   bookmarks.slice(0, 24).forEach(b => {
-    const el = document.createElement('button');
-    el.className = 'bm';
-    el.textContent = b.title || hostOf(b.url);
-    el.title = b.url;
-    el.addEventListener('click', () => navigate(b.url));
-    box.appendChild(el);
+    const node = el('button', 'bm', b.title || hostOf(b.url));
+    node.title = b.url;
+    node.addEventListener('click', () => navigate(b.url));
+    box.appendChild(node);
   });
   box.hidden = bookmarks.length === 0;
 }
@@ -217,10 +248,404 @@ async function toggleBookmark() {
   renderStar();
 }
 
-/* ---------------- şifre kasası ---------------- */
+/* ---------------- katmanlar ---------------- */
 function showModal(id, on) {
   $(id).hidden = !on;
 }
+function closeAll() {
+  ['vaultModal', 'settingsModal', 'accountModal', 'panelModal', 'translateModal', 'aboutModal'].forEach(id =>
+    showModal(id, false)
+  );
+}
+
+/* ---------------- panel: geçmiş / indirilenler / sekmeler / uzantılar / yer imleri ---------------- */
+function openPanel(kind) {
+  const titles = {
+    history: 'Geçmiş',
+    downloads: 'İndirilenler',
+    tabs: 'Sekmeler',
+    ext: 'Uzantılar',
+    bookmarks: 'Yer imleri'
+  };
+  $('panelTitle').textContent = titles[kind] || 'Panel';
+  $('panelActions').innerHTML = '';
+  $('panelBody').innerHTML = '';
+  showModal('panelModal', true);
+  ({ history: renderHistory, downloads: renderDownloads, tabs: renderTabList, ext: renderExt, bookmarks: renderBookmarkPage })[kind]();
+}
+
+async function renderHistory() {
+  const box = $('panelBody');
+  const search = el('input');
+  search.placeholder = 'Geçmişte ara';
+  search.className = 'panel-search';
+  const list = el('div', 'panel-list');
+  const paint = async q => {
+    list.innerHTML = '';
+    const rows = await window.AB.history.list(q);
+    if (!rows.length) {
+      list.appendChild(el('p', 'empty', 'Kayıt yok.'));
+      return;
+    }
+    rows.forEach(r => {
+      const row = el('div', 'prow');
+      row.innerHTML =
+        '<div class="pmeta"><div class="ptitle"></div><div class="purl"></div></div>' +
+        '<span class="pwhen"></span><button class="pbtn" title="Sil">🗑</button>';
+      row.querySelector('.ptitle').textContent = r.title || r.url;
+      row.querySelector('.purl').textContent = r.url;
+      row.querySelector('.pwhen').textContent = ago(r.at);
+      row.querySelector('.ptitle').addEventListener('click', () => {
+        navigate(r.url);
+        showModal('panelModal', false);
+      });
+      row.querySelector('.pbtn').addEventListener('click', async () => {
+        await window.AB.history.remove(r.at);
+        paint(search.value);
+      });
+      list.appendChild(row);
+    });
+  };
+  search.addEventListener('input', () => paint(search.value));
+  const clear = el('button', 'btn', 'Geçmişi temizle');
+  clear.addEventListener('click', async () => {
+    await window.AB.history.clear();
+    paint('');
+  });
+  $('panelActions').append(search, clear);
+  box.appendChild(list);
+  paint('');
+}
+
+async function renderDownloads() {
+  const box = $('panelBody');
+  const list = el('div', 'panel-list');
+  const folder = el('button', 'btn', 'İndirilenler klasörünü aç');
+  folder.addEventListener('click', () => window.AB.downloads.folder());
+  const refresh = el('button', 'btn', 'Yenile');
+  refresh.addEventListener('click', paint);
+  $('panelActions').append(folder, refresh);
+
+  async function paint() {
+    list.innerHTML = '';
+    const rows = await window.AB.downloads.list();
+    if (!rows.length) {
+      list.appendChild(el('p', 'empty', 'Henüz indirme yok.'));
+      return;
+    }
+    rows.forEach(r => {
+      const row = el('div', 'prow');
+      const pct = r.total ? Math.min(100, Math.round((r.got / r.total) * 100)) : 0;
+      const stateText =
+        r.state === 'completed' ? 'tamamlandı' : r.state === 'cancelled' ? 'iptal' : r.state === 'interrupted' ? 'yarıda kesildi' : pct + '%';
+      row.innerHTML =
+        '<div class="pmeta"><div class="ptitle"></div><div class="purl"></div>' +
+        '<div class="bar small"><i></i></div></div>' +
+        '<span class="pwhen"></span>' +
+        '<button class="pbtn open" title="Aç">▶</button>';
+      row.querySelector('.ptitle').textContent = r.name;
+      row.querySelector('.purl').textContent = bytes(r.got) + (r.total ? ' / ' + bytes(r.total) : '') + ' · ' + stateText;
+      row.querySelector('.bar i').style.width = pct + '%';
+      row.querySelector('.pwhen').textContent = ago(r.at);
+      row.querySelector('.open').addEventListener('click', () => window.AB.downloads.open(r.path));
+      list.appendChild(row);
+    });
+  }
+  box.appendChild(list);
+  paint();
+}
+
+function renderTabList() {
+  const box = $('panelBody');
+  const list = el('div', 'panel-list');
+  const closeOthers = el('button', 'btn', 'Diğer sekmeleri kapat');
+  closeOthers.addEventListener('click', () => {
+    [...tabs].forEach(t => { if (t.id !== activeId) closeTab(t.id); });
+    renderTabList();
+  });
+  $('panelActions').append(closeOthers);
+  box.appendChild(list);
+  const paint = () => {
+    list.innerHTML = '';
+    tabs.forEach(t => {
+      const row = el('div', 'prow' + (t.id === activeId ? ' active' : ''));
+      row.innerHTML =
+        '<div class="pmeta"><div class="ptitle"></div><div class="purl"></div></div>' +
+        '<span class="pwhen"></span>' +
+        '<button class="pbtn go" title="Git">↗</button>' +
+        '<button class="pbtn del" title="Kapat">✕</button>';
+      row.querySelector('.ptitle').textContent = t.title || 'Yeni sekme';
+      row.querySelector('.purl').textContent = t.url || 'about:blank';
+      row.querySelector('.pwhen').textContent = t.priv ? 'gizli' : '';
+      row.querySelector('.go').addEventListener('click', () => {
+        activateTab(t.id);
+        showModal('panelModal', false);
+      });
+      row.querySelector('.del').addEventListener('click', () => { closeTab(t.id); paint(); });
+      list.appendChild(row);
+    });
+  };
+  paint();
+}
+
+function renderBookmarkPage() {
+  const box = $('panelBody');
+  const list = el('div', 'panel-list');
+  const addCurrent = el('button', 'btn', 'Bu sekmeyi ekle');
+  addCurrent.addEventListener('click', async () => { await toggleBookmark(); renderBookmarkPage(); });
+  $('panelActions').append(addCurrent);
+  box.appendChild(list);
+  if (!bookmarks.length) {
+    list.appendChild(el('p', 'empty', 'Yer imi yok. Ctrl+D ile ekleyebilirsin.'));
+    return;
+  }
+  bookmarks.forEach(b => {
+    const row = el('div', 'prow');
+    row.innerHTML =
+      '<div class="pmeta"><div class="ptitle"></div><div class="purl"></div></div>' +
+      '<button class="pbtn go" title="Git">↗</button><button class="pbtn del" title="Sil">🗑</button>';
+    row.querySelector('.ptitle').textContent = b.title || hostOf(b.url);
+    row.querySelector('.purl').textContent = b.url;
+    row.querySelector('.go').addEventListener('click', () => {
+      navigate(b.url);
+      showModal('panelModal', false);
+    });
+    row.querySelector('.del').addEventListener('click', async () => {
+      bookmarks = bookmarks.filter(x => x.url !== b.url);
+      await window.AB.bookmarks.set(bookmarks);
+      renderBookmarks();
+      renderBookmarkPage();
+    });
+    list.appendChild(row);
+  });
+}
+
+async function renderExt() {
+  const box = $('panelBody');
+  $('panelActions').innerHTML = '<span class="tiny">Uzantılar yalnızca belirlediğin sitede çalışan kısa betiklerdir.</span>';
+  const form = el('form', 'entry-form');
+  form.innerHTML = '<button class="btn primary" type="submit">Ekle</button>';
+  form.prepend(document.getElementById('extFormTpl').content.cloneNode(true));
+  const list = el('div', 'panel-list');
+  box.append(form, list);
+
+  const paint = async () => {
+    list.innerHTML = '';
+    const rows = await window.AB.ext.list();
+    if (!rows.length) {
+      list.appendChild(el('p', 'empty', 'Henüz uzantı yok.'));
+      return;
+    }
+    rows.forEach(r => {
+      const row = el('div', 'prow');
+      row.innerHTML =
+        '<div class="pmeta"><div class="ptitle"></div><div class="purl"></div></div>' +
+        '<button class="pbtn sw" title="Aç/kapa"></button><button class="pbtn del" title="Sil">🗑</button>';
+      row.querySelector('.ptitle').textContent = r.name;
+      row.querySelector('.purl').textContent = r.match + ' · ' + (r.enabled ? 'açık' : 'kapalı');
+      row.querySelector('.sw').textContent = r.enabled ? '⏸' : '▶';
+      row.querySelector('.sw').addEventListener('click', async () => {
+        await window.AB.ext.save({ id: r.id, name: r.name, match: r.match, code: r.code, enabled: !r.enabled });
+        paint();
+      });
+      row.querySelector('.del').addEventListener('click', async () => {
+        await window.AB.ext.remove(r.id);
+        paint();
+      });
+      list.appendChild(row);
+    });
+  };
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('exName').value.trim();
+    const match = $('exMatch').value.trim();
+    const code = $('exCode').value;
+    if (!name || !match) return;
+    await window.AB.ext.save({ name, match, code, enabled: true });
+    form.reset();
+    paint();
+  });
+  paint();
+}
+
+/* ---------------- çeviri ---------------- */
+function openTranslate() {
+  $('trTo').value = cfg.translateTo || 'tr';
+  $('trErr').textContent = '';
+  showModal('translateModal', true);
+  $('trIn').focus();
+}
+async function runTranslate(text) {
+  $('trErr').textContent = '';
+  $('trOut').value = 'Çevriliyor…';
+  const r = await window.AB.translate(text, $('trTo').value);
+  if (!r.ok) {
+    $('trOut').value = '';
+    $('trErr').textContent = 'Çeviri yapılamadı: ' + r.error;
+    return;
+  }
+  $('trOut').value = r.text;
+}
+
+/* ---------------- sistem paneli ---------------- */
+async function startPerf() {
+  $('perfPanel').hidden = false;
+  $('perfMode').value = cfg.performance;
+  const gpu = await window.AB.sys.gpu();
+  $('gGpu').textContent = gpu.name;
+  $('bGpu').style.width = (gpu.hardware ? 100 : 25) + '%';
+  const tick = async () => {
+    const s = await window.AB.sys.sample();
+    $('gCpu').textContent = s.cpu + '% · ' + s.cpuCount + ' çekirdek';
+    $('bCpu').style.width = s.cpu + '%';
+    $('gMem').textContent = s.memPct + '% · ' + bytes(s.memTotal - s.memUsed) + ' boş';
+    $('bMem').style.width = s.memPct + '%';
+    $('gDisk').textContent = s.diskPct + '% · ' + bytes(s.diskFree) + ' boş';
+    $('bDisk').style.width = s.diskPct + '%';
+    $('perfInfo').textContent =
+      s.cpuModel + ' · ' + s.platform + ' · bu pencere ' + s.heapMB + ' MB';
+  };
+  tick();
+  clearInterval(perfTimer);
+  perfTimer = setInterval(tick, 1500);
+}
+function stopPerf() {
+  $('perfPanel').hidden = true;
+  clearInterval(perfTimer);
+  perfTimer = null;
+}
+
+/* ---------------- klavye sesi + chill müzik ---------------- */
+let clickBuf = null;
+function keySound() {
+  if (!cfg.keySound) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'square';
+    o.frequency.value = 1500 + Math.random() * 400;
+    g.gain.value = 0.02;
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    setTimeout(() => { o.stop(); ctx.close(); }, 28);
+  } catch { /* ses yok */ }
+}
+
+/* Arka plan müzik: dış dosya indirmemek için Web Audio ile üretilen
+   yumuşak bir akor döngüsü. İnternet gerektirmez. */
+const CHORDS = [
+  [261.63, 329.63, 392.0],   // C
+  [220.0, 261.63, 329.63],   // Am
+  [174.61, 220.0, 261.63],   // F
+  [196.0, 246.94, 293.66]    // G
+];
+function chillStart() {
+  if (chillCtx) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const master = ctx.createGain();
+  master.gain.value = Number(cfg.chillVolume) || 0.25;
+  master.connect(ctx.destination);
+  const oscs = [];
+  CHORDS[0].forEach(f => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.value = f;
+    g.gain.value = 0.05;
+    o.connect(g).connect(master);
+    o.start();
+    oscs.push({ o, g });
+  });
+  let i = 0;
+  const loop = setInterval(() => {
+    i = (i + 1) % CHORDS.length;
+    oscs.forEach((x, k) => {
+      x.o.frequency.exponentialRampToValueAtTime(CHORDS[i][k], ctx.currentTime + 2.5);
+    });
+  }, 6000);
+  chillCtx = { ctx, master, oscs, loop };
+}
+function chillStop() {
+  if (!chillCtx) return;
+  clearInterval(chillCtx.loop);
+  chillCtx.oscs.forEach(x => { try { x.o.stop(); } catch { /* */ } });
+  try { chillCtx.ctx.close(); } catch { /* */ }
+  chillCtx = null;
+}
+function chillApply() {
+  if (cfg.chill) chillStart();
+  else chillStop();
+}
+function chillVolume(v) {
+  if (chillCtx) chillCtx.master.gain.value = Number(v) || 0;
+}
+
+/* ---------------- hesap ---------------- */
+async function loadProfile() {
+  profile = (await window.AB.profile.get()) || { name: '', email: '' };
+  paintProfile();
+}
+function paintProfile() {
+  const has = !!(profile.name || profile.email);
+  $('acCard').hidden = !has;
+  $('acName').value = profile.name || '';
+  $('acMail').value = profile.email || '';
+  $('acAvatar').textContent = (profile.name || profile.email || 'A').trim().charAt(0).toUpperCase();
+  $('acWho').innerHTML =
+    '<b>' + (profile.name || 'Adsız') + '</b><div class="tiny">' + (profile.email || 'e-posta yok') + '</div>';
+}
+
+/* ---------------- lisans / hakkında ---------------- */
+async function openAbout() {
+  const info = await window.AB.about();
+  $('abVer').textContent = 'v' + info.version;
+  $('certVer').textContent = info.version;
+  $('certId').textContent = info.licenseId;
+  $('certPlat').textContent = info.platform + ' / ' + info.arch + ' · Chromium ' + info.chrome;
+  $('certDate').textContent = 'Düzenleme: ' + clock(Date.now());
+  $('setVer').textContent = 'v' + info.version;
+  const lic = $('licList');
+  lic.innerHTML = '';
+  info.licenses.forEach(l => {
+    const row = el('div', 'licrow');
+    row.innerHTML = '<b></b><span class="licname"></span><span class="licnote"></span>';
+    row.querySelector('b').textContent = l.name;
+    row.querySelector('.licname').textContent = l.license;
+    row.querySelector('.licnote').textContent = l.note;
+    lic.appendChild(row);
+  });
+  $('licCopy').onclick = () => {
+    window.AB.app.copy(
+      'Adnan Browser ' + info.version + ' — MIT Lisansı\nLisans kimliği: ' + info.licenseId +
+      '\nBileşenler: ' + info.licenses.map(l => l.name + ' (' + l.license + ')').join(', ')
+    );
+    $('licCopy').textContent = 'Kopyalandı ✓';
+    setTimeout(() => { $('licCopy').textContent = 'Lisans metnini kopyala'; }, 1500);
+  };
+  showModal('aboutModal', true);
+}
+
+/* ---------------- ayarlar ---------------- */
+function applyTheme(name) {
+  const t = name === 'orange' ? 'orange' : 'red';
+  document.documentElement.setAttribute('data-theme', t);
+}
+async function openSettings() {
+  $('setTheme').value = cfg.theme;
+  $('setHome').value = cfg.homepage;
+  $('setSearch').value = cfg.search;
+  $('setAds').checked = !!cfg.blockAds;
+  $('setStartup').value = cfg.startup || 'newtab';
+  $('setKeySound').checked = !!cfg.keySound;
+  $('setChill').checked = !!cfg.chill;
+  $('setChillVol').value = Math.round((cfg.chillVolume || 0.25) * 100);
+  $('setPerf').value = cfg.performance || 'balanced';
+  showModal('settingsModal', true);
+}
+
+/* ---------------- şifre kasası ---------------- */
 async function openVault() {
   const st = await window.AB.vault.status();
   $('vaultErr').textContent = '';
@@ -242,8 +667,7 @@ async function renderVault() {
     return;
   }
   list.forEach(it => {
-    const row = document.createElement('div');
-    row.className = 'vrow';
+    const row = el('div', 'vrow');
     row.innerHTML =
       '<div class="vmeta"><div class="vsite"></div><div class="vuser"></div></div>' +
       '<button class="vbtn show" title="Göster">👁</button>' +
@@ -253,7 +677,7 @@ async function renderVault() {
     row.querySelector('.vuser').textContent = it.user || '—';
     row.querySelector('.show').addEventListener('click', async () => {
       const pw = await window.AB.vault.reveal(it.id);
-      row.querySelector('.vuser').textContent = it.user + ' · ' + pw;
+      row.querySelector('.vuser').textContent = (it.user || '') + ' · ' + pw;
     });
     row.querySelector('.copy').addEventListener('click', async () => {
       const pw = await window.AB.vault.reveal(it.id);
@@ -269,17 +693,24 @@ async function renderVault() {
   });
 }
 
-/* ---------------- ayarlar ---------------- */
-function applyTheme(name) {
-  const t = name === 'orange' ? 'orange' : 'red';
-  document.documentElement.setAttribute('data-theme', t);
-}
-async function openSettings() {
-  $('setTheme').value = cfg.theme;
-  $('setHome').value = cfg.homepage;
-  $('setSearch').value = cfg.search;
-  $('setAds').checked = !!cfg.blockAds;
-  showModal('settingsModal', true);
+/* ---------------- menü ---------------- */
+function menuAction(act) {
+  if (act) showModal('settingsModal', false);
+  if (act === 'newtab') createTab('about:blank');
+  else if (act === 'private') createTab('about:blank', { private: true });
+  else if (act === 'history') openPanel('history');
+  else if (act === 'downloads') openPanel('downloads');
+  else if (act === 'bookmarksPage') openPanel('bookmarks');
+  else if (act === 'tabsPage') openPanel('tabs');
+  else if (act === 'extensions') openPanel('ext');
+  else if (act === 'perf') startPerf();
+  else if (act === 'translate') openTranslate();
+  else if (act === 'theme') {
+    const next = cfg.theme === 'red' ? 'orange' : 'red';
+    window.AB.settings.set({ theme: next }).then(s => { cfg = s; applyTheme(cfg.theme); });
+  } else if (act === 'profile') { paintProfile(); showModal('accountModal', true); }
+  else if (act === 'about') openAbout();
+  else if (act === 'settings') openSettings();
 }
 
 /* ---------------- bağlama ---------------- */
@@ -292,9 +723,21 @@ function bind() {
   $('btnStar').addEventListener('click', toggleBookmark);
   $('btnVault').addEventListener('click', openVault);
   $('btnSettings').addEventListener('click', openSettings);
+  $('btnPerf').addEventListener('click', () => ($('perfPanel').hidden ? startPerf() : stopPerf()));
+  $('btnTranslate').addEventListener('click', openTranslate);
+  /* Ayarlar penceresindeki kısayol şeridi: her düğme ilgili pencereyi açar. */
+  $('quickBar').addEventListener('click', e => {
+    const b = e.target.closest('button[data-act]');
+    if (b) menuAction(b.dataset.act);
+  });
   $('btnShield').addEventListener('click', async () => {
     cfg = await window.AB.settings.set({ blockAds: !cfg.blockAds });
     $('btnShield').classList.toggle('off', !cfg.blockAds);
+  });
+
+  $('perfClose').addEventListener('click', stopPerf);
+  $('perfMode').addEventListener('change', async e => {
+    cfg = await window.AB.settings.set({ performance: e.target.value });
   });
 
   $('omniForm').addEventListener('submit', e => {
@@ -307,6 +750,35 @@ function bind() {
     goFromText($('startInput').value);
   });
 
+  /* çeviri */
+  $('translateClose').addEventListener('click', () => showModal('translateModal', false));
+  $('trGo').addEventListener('click', () => runTranslate($('trIn').value));
+  $('trPage').addEventListener('click', () => {
+    const t = activeTab();
+    if (!t) return;
+    t.view.executeJavaScript('document.body ? document.body.innerText.slice(0,4000) : ""').then(txt => {
+      $('trIn').value = txt;
+      runTranslate(txt);
+    });
+  });
+  $('trTo').addEventListener('change', async e => {
+    cfg = await window.AB.settings.set({ translateTo: e.target.value });
+  });
+
+  /* hesap */
+  $('accountClose').addEventListener('click', () => showModal('accountModal', false));
+  $('accountForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    profile = await window.AB.profile.set({ name: $('acName').value, email: $('acMail').value });
+    paintProfile();
+    $('acOk').textContent = 'Kaydedildi ✓';
+    setTimeout(() => { $('acOk').textContent = ''; }, 1500);
+  });
+
+  /* panel */
+  $('panelClose').addEventListener('click', () => showModal('panelModal', false));
+
+  /* kasa */
   $('vaultForm').addEventListener('submit', async e => {
     e.preventDefault();
     const master = $('vaultMaster').value;
@@ -352,8 +824,14 @@ function bind() {
     }
   });
   $('vaultClose').addEventListener('click', () => showModal('vaultModal', false));
+  $('aboutClose').addEventListener('click', () => showModal('aboutModal', false));
   $('settingsClose').addEventListener('click', () => showModal('settingsModal', false));
+  $('certRepo').addEventListener('click', e => {
+    e.preventDefault();
+    window.AB.app.openExternal('https://github.com/Adnanpyw/adnan-browser');
+  });
 
+  /* ayarlar */
   $('setTheme').addEventListener('change', async e => {
     cfg = await window.AB.settings.set({ theme: e.target.value });
     applyTheme(cfg.theme);
@@ -364,27 +842,55 @@ function bind() {
   $('setSearch').addEventListener('change', async e => {
     cfg = await window.AB.settings.set({ search: e.target.value });
   });
+  $('setStartup').addEventListener('change', async e => {
+    cfg = await window.AB.settings.set({ startup: e.target.value });
+  });
   $('setAds').addEventListener('change', async e => {
     cfg = await window.AB.settings.set({ blockAds: e.target.checked });
     $('btnShield').classList.toggle('off', !cfg.blockAds);
+  });
+  $('setKeySound').addEventListener('change', async e => {
+    cfg = await window.AB.settings.set({ keySound: e.target.checked });
+  });
+  $('setChill').addEventListener('change', async e => {
+    cfg = await window.AB.settings.set({ chill: e.target.checked });
+    chillApply();
+  });
+  $('setChillVol').addEventListener('input', e => {
+    const v = Number(e.target.value) / 100;
+    cfg.chillVolume = v;
+    chillVolume(v);
+    window.AB.settings.set({ chillVolume: v });
+  });
+  $('setPerf').addEventListener('change', async e => {
+    cfg = await window.AB.settings.set({ performance: e.target.value });
+    $('perfMode').value = cfg.performance;
   });
 
   $('btnMin').addEventListener('click', () => window.AB.win.minimize());
   $('btnMax').addEventListener('click', () => window.AB.win.maximize());
   $('btnClose').addEventListener('click', () => window.AB.win.close());
 
+  /* indirme ilerlemesi */
+  window.AB.onDownload(rec => {
+    if (!$('panelModal').hidden && $('panelTitle').textContent === 'İndirilenler') renderDownloads();
+  });
+
   document.addEventListener('keydown', e => {
     const ctrl = e.ctrlKey || e.metaKey;
-    if (ctrl && e.key.toLowerCase() === 't') { e.preventDefault(); createTab('about:blank'); }
-    else if (ctrl && e.key.toLowerCase() === 'w') { e.preventDefault(); if (activeId) closeTab(activeId); }
-    else if (ctrl && e.key.toLowerCase() === 'l') { e.preventDefault(); $('omni').focus(); }
-    else if (ctrl && e.key.toLowerCase() === 'd') { e.preventDefault(); toggleBookmark(); }
-    else if (ctrl && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); openVault(); }
+    const k = e.key.toLowerCase();
+    if (ctrl && !e.shiftKey && k === 't') { e.preventDefault(); createTab('about:blank'); }
+    else if (ctrl && e.shiftKey && k === 'n') { e.preventDefault(); createTab('about:blank', { private: true }); }
+    else if (ctrl && k === 'w') { e.preventDefault(); if (activeId) closeTab(activeId); }
+    else if (ctrl && k === 'l') { e.preventDefault(); $('omni').focus(); }
+    else if (ctrl && k === 'd') { e.preventDefault(); toggleBookmark(); }
+    else if (ctrl && k === 'h') { e.preventDefault(); openPanel('history'); }
+    else if (ctrl && k === 'j') { e.preventDefault(); openPanel('downloads'); }
+    else if (ctrl && k === 'f') { e.preventDefault(); openPanel('tabs'); }
+    else if (ctrl && e.shiftKey && k === 'p') { e.preventDefault(); openVault(); }
     else if (e.key === 'F5') { e.preventDefault(); const t = activeTab(); if (t) t.view.reload(); }
-    else if (e.key === 'Escape') {
-      showModal('vaultModal', false);
-      showModal('settingsModal', false);
-    }
+    else if (e.key === 'Escape') closeAll();
+    else keySound();
   });
 
   window.AB.onOpenTab(url => createTab(url));
@@ -396,21 +902,25 @@ function bind() {
   applyTheme(cfg.theme);
   $('btnShield').classList.toggle('off', !cfg.blockAds);
   await loadBookmarks();
+  await loadProfile();
   bind();
+  chillApply();
+
   const shortcuts = [
     { name: 'Google', url: 'https://www.google.com' },
     { name: 'Gmail', url: 'https://mail.google.com' },
     { name: 'YouTube', url: 'https://www.youtube.com' },
-    { name: 'GitHub', url: 'https://github.com' }
+    { name: 'GitHub', url: 'https://github.com' },
+    { name: 'Wikipedia', url: 'https://tr.wikipedia.org' }
   ];
   const box = $('shortcuts');
   shortcuts.forEach(s => {
-    const b = document.createElement('button');
-    b.className = 'shortcut';
-    b.textContent = s.name;
+    const b = el('button', 'shortcut', s.name);
     b.addEventListener('click', () => navigate(s.url));
     box.appendChild(b);
   });
-  createTab('about:blank');
+
+  if (cfg.startup === 'home') navigate(cfg.homepage);
+  else createTab('about:blank');
   $('startInput').focus();
 })();

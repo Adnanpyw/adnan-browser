@@ -1,19 +1,56 @@
 {
   "name": "adnan-browser",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Chromium gömülü masaüstü tarayıcı: sekmeler, adres çubuğu, yer imleri, şifre kasası, reklam engelleyici",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win --x64",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/core.test.cjs && node tests/ui-smoke.cjs",
+    "test:ui": "node tests/ui-smoke.cjs"
   },
   "author": "Adnan",
   "license": "MIT",
   "devDependencies": {
     "electron": "^45.7.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "jsdom": "^31.2.0"
   },
-  "test": "node --test tests/core.test.cjs"
+  "test": "node --test tests/core.test.cjs",
+  "build": {
+    "appId": "com.adnanpyw.browser",
+    "productName": "Adnan Browser",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "ui/**/*",
+      "tools/sysinfo.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "publish": null
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Adnanpyw/adnan-browser.git"
+  }
 }

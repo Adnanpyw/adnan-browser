@@ -2,7 +2,7 @@
 <html lang="tr" data-theme="red">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; script-src 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; font-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; script-src 'self'" />
   <title>Adnan Browser</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -34,8 +34,11 @@
       <button class="star" id="btnStar" type="button" title="Yer imi (Ctrl+D)">☆</button>
     </form>
 
+    <button class="nav" id="btnTranslate" title="Sayfayı çevir">文A</button>
     <button class="nav" id="btnShield" title="Reklam engelleyici">🛡</button>
     <button class="nav" id="btnVault" title="Şifre kasası (Ctrl+Shift+P)">🔑</button>
+    <button class="nav" id="btnPerf" title="Sistem paneli">📊</button>
+    
     <button class="nav" id="btnSettings" title="Ayarlar">⚙</button>
   </div>
 
@@ -52,8 +55,83 @@
           <input id="startInput" type="text" placeholder="Aramak istediğin şeyi yaz" autocomplete="off" />
         </form>
         <div class="shortcuts" id="shortcuts"></div>
-        <p class="start-note">Reklam engelleyici açık · Şifre kasası cihazında şifreli</p>
+        <p class="start-note" id="startNote">Reklam engelleyici açık · Şifre kasası cihazında şifreli</p>
       </div>
+    </div>
+  </div>
+
+  <!-- sistem paneli -->
+  <aside class="perf" id="perfPanel" hidden>
+    <header>
+      <h3>Bilgisayar durumu</h3>
+      <button class="x" id="perfClose" title="Kapat">✕</button>
+    </header>
+    <div class="gauge">
+      <div class="gauge-row"><span>İşlemci</span><b id="gCpu">—</b></div>
+      <div class="bar"><i id="bCpu"></i></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-row"><span>Bellek (RAM)</span><b id="gMem">—</b></div>
+      <div class="bar"><i id="bMem"></i></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-row"><span>Disk</span><b id="gDisk">—</b></div>
+      <div class="bar"><i id="bDisk"></i></div>
+    </div>
+    <div class="gauge">
+      <div class="gauge-row"><span>Ekran kartı</span><b id="gGpu">—</b></div>
+      <div class="bar"><i id="bGpu"></i></div>
+    </div>
+    <p class="tiny" id="perfInfo"></p>
+    <label class="line">Performans modu
+      <select id="perfMode">
+        <option value="balanced">Dengeli</option>
+        <option value="max">En yüksek hız</option>
+        <option value="ultra">Ultra (en yüksek grafik)</option>
+      </select>
+    </label>
+  </aside>
+
+  <!-- panel: geçmiş / indirilenler / uzantılar / sekmeler / yer imleri -->
+  <div class="modal" id="panelModal" hidden>
+    <div class="modal-card wide-card">
+      <button class="modal-close" id="panelClose" title="Kapat">✕</button>
+      <h2 id="panelTitle">Panel</h2>
+      <!-- uzantı formunun alanları panel açılınca app.js tarafından buraya kurulur -->
+      <template id="extFormTpl">
+        <label>Ad<input id="exName" placeholder="Örn. YouTube koyu tema" /></label>
+        <label>Site (adres parçası)<input id="exMatch" placeholder="youtube.com" /></label>
+        <label>Betik (JavaScript)<textarea id="exCode" rows="4"></textarea></label>
+      </template>
+      <div class="panel-actions" id="panelActions"></div>
+      <div id="panelBody" class="panel-body"></div>
+    </div>
+  </div>
+
+  <!-- çeviri -->
+  <div class="modal" id="translateModal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="translateClose" title="Kapat">✕</button>
+      <h2>Çeviri</h2>
+      <p class="modal-sub">Seçtiğin metni ya da sayfanın tamamını çevirir.</p>
+      <label class="line">Hedef dil
+        <select id="trTo">
+          <option value="tr">Türkçe</option>
+          <option value="en">İngilizce</option>
+          <option value="de">Almanca</option>
+          <option value="fr">Fransızca</option>
+          <option value="ar">Arapça</option>
+          <option value="ru">Rusça</option>
+          <option value="es">İspanyolca</option>
+        </select>
+      </label>
+      <textarea id="trIn" rows="4" placeholder="Metni buraya yapıştır"></textarea>
+      <div class="row">
+        <button class="btn primary" id="trGo">Çevir</button>
+        <button class="btn" id="trPage">Sayfayı çevir</button>
+      </div>
+      <textarea id="trOut" rows="5" readonly placeholder="Çeviri burada görünür"></textarea>
+      <p class="err" id="trErr"></p>
     </div>
   </div>
 
@@ -88,15 +166,59 @@
     </div>
   </div>
 
+  <!-- hesap / kayıt -->
+  <div class="modal" id="accountModal" hidden>
+    <div class="modal-card">
+      <button class="modal-close" id="accountClose" title="Kapat">✕</button>
+      <h2>Hesap</h2>
+      <p class="modal-sub">Hesap bu bilgisayarda tutulur; parola kullanılmaz. Yer imlerin, geçmişin ve kasan bu hesapla ilişkilidir.</p>
+      <form id="accountForm">
+        <label>Ad<input id="acName" placeholder="Adın" /></label>
+        <label>E-posta<input id="acMail" type="email" placeholder="ornek@eposta.com" /></label>
+        <button class="btn primary" type="submit">Kaydet</button>
+      </form>
+      <p class="ok" id="acOk"></p>
+      <div class="profile-card" id="acCard" hidden>
+        <div class="avatar" id="acAvatar">A</div>
+        <div id="acWho"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- ayarlar -->
   <div class="modal" id="settingsModal" hidden>
-    <div class="modal-card">
+    <div class="modal-card wide-card">
       <button class="modal-close" id="settingsClose" title="Kapat">✕</button>
       <h2>Ayarlar</h2>
+
+      <div class="quick" id="quickBar">
+        <button data-act="newtab">Yeni sekme</button>
+        <button data-act="private">Gizli sekme</button>
+        <button data-act="history">Geçmiş</button>
+        <button data-act="downloads">İndirilenler</button>
+        <button data-act="bookmarksPage">Yer imleri</button>
+        <button data-act="tabsPage">Sekmeler</button>
+        <button data-act="extensions">Uzantılar</button>
+        <button data-act="perf">Sistem paneli</button>
+        <button data-act="translate">Çevir</button>
+        <button data-act="about">Lisans</button>
+        <button data-act="profile">Hesap</button>
+      </div>
+
+      <h4>Görünüm</h4>
       <label class="line">Tema
         <select id="setTheme">
           <option value="red">Kırmızı · aydınlık</option>
           <option value="orange">Turuncu · karanlık</option>
+        </select>
+      </label>
+
+      <h4>Başlangıç</h4>
+      <label class="line">Açılışta
+        <select id="setStartup">
+          <option value="newtab">Yeni sekme</option>
+          <option value="home">Ana sayfa</option>
+          <option value="continue">Kaldığım sekmeler</option>
         </select>
       </label>
       <label class="line">Ana sayfa
@@ -110,13 +232,71 @@
           <option value="yandex">Yandex</option>
         </select>
       </label>
+
+      <h4>Gizlilik</h4>
       <label class="line switch">Reklam engelleyici
         <input id="setAds" type="checkbox" />
       </label>
-      <p class="tiny">Adnan Browser 0.1 · Chromium gömülü. Google hesabıyla senkronizasyon Google'ın iznine bağlı olduğu için yok; yer imlerin ve kasan bu cihazda kalır.</p>
+
+      <h4>Ses ve ortam</h4>
+      <label class="line switch">Klavye tuş sesi
+        <input id="setKeySound" type="checkbox" />
+      </label>
+      <label class="line switch">Arka plan chill müzik
+        <input id="setChill" type="checkbox" />
+      </label>
+      <label class="line">Müzik ses seviyesi
+        <input id="setChillVol" type="range" min="0" max="100" step="5" />
+      </label>
+
+      <h4>Performans</h4>
+      <label class="line">Mod
+        <select id="setPerf">
+          <option value="balanced">Dengeli — normal kullanım</option>
+          <option value="max">En yüksek hız — arka plan sekmeleri kısıtlı</option>
+          <option value="ultra">Ultra — tüm sekmeler tam güç, en yüksek grafik</option>
+        </select>
+      </label>
+
+      <p class="tiny">Adnan Browser <span id="setVer"></span> · Chromium gömülü. Yer imlerin, geçmişin ve kasan bu cihazda kalır — hesap senkronizasyonu yok.</p>
     </div>
   </div>
 
+  <!-- hakkında / lisans -->
+  <div class="modal" id="aboutModal" hidden>
+    <div class="modal-card wide-card">
+      <button class="modal-close" id="aboutClose" title="Kapat">✕</button>
+      <h2>Adnan Browser <span class="badge" id="abVer"></span></h2>
+      <p class="modal-sub">Lisans sertifikası — bu kopya bu bilgisayara kayıtlıdır.</p>
+      <div class="cert" id="cert">
+        <div class="cert-head">
+          <span class="cert-mark">A</span>
+          <div>
+            <div class="cert-title">Adnan Browser — Kullanım Lisansı</div>
+            <div class="cert-sub">MIT Lisansı · Sürüm <span id="certVer"></span></div>
+          </div>
+        </div>
+        <dl class="cert-grid">
+          <dt>Lisans kimliği</dt><dd id="certId"></dd>
+          <dt>Sahibi</dt><dd id="certOwner">Adnanpyw</dd>
+          <dt>Geçerlilik</dt><dd>Süresiz · bu cihaz</dd>
+          <dt>Platform</dt><dd id="certPlat"></dd>
+        </dl>
+        <p class="cert-note">Bu yazılım MIT lisansıyla "olduğu gibi" sunulur; garanti verilmez. Kaynak kodu
+          <a href="#" id="certRepo">github.com/Adnanpyw/adnan-browser</a> adresinde herkese açıktır.</p>
+        <div class="cert-foot">
+          <span id="certDate"></span>
+          <span class="sign">— Adnanpyw</span>
+        </div>
+      </div>
+
+      <h4>Bileşen lisansları</h4>
+      <div class="lic" id="licList"></div>
+      <button class="btn" id="licCopy">Lisans metnini kopyala</button>
+    </div>
+  </div>
+
+  <audio id="uiClick" preload="none"></audio>
   <script src="app.js"></script>
 </body>
 </html>
