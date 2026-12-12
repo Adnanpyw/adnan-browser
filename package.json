@@ -1,0 +1,19 @@
+{
+  "name": "adnan-browser",
+  "version": "0.1.0",
+  "description": "Chromium gömülü masaüstü tarayıcı: sekmeler, adres çubuğu, yer imleri, şifre kasası, reklam engelleyici",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64",
+    "test": "node --test tests/*.test.cjs"
+  },
+  "author": "Adnan",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.12"
+  },
+  "test": "node --test tests/core.test.cjs"
+}
