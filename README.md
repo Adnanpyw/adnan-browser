@@ -5,10 +5,10 @@ reklam engelleyici, indirilenler, geçmiş, gizli sekme, çeviri ve sistem panel
 
 ## ⬇️ İndir ve kur (Windows 64-bit)
 
-**[Adnan-Browser-Setup-0.3.0.exe — doğrudan indir](https://github.com/Adnanpyw/adnan-browser/releases/latest/download/Adnan-Browser-Setup-0.3.0.exe)** (~116 MB)
+**[Adnan-Browser-Setup-0.3.1.exe — doğrudan indir](https://github.com/Adnanpyw/adnan-browser/releases/latest/download/Adnan-Browser-Setup-0.3.1.exe)** (~116 MB)
 
 1. Yukarıdaki bağlantıya tıkla — dosya inmeye başlar.
-2. İndirilen `Adnan-Browser-Setup-0.3.0.exe` dosyasına çift tıkla.
+2. İndirilen `Adnan-Browser-Setup-0.3.1.exe` dosyasına çift tıkla.
 3. Windows "Bilgisayarınızı korudu" (SmartScreen) uyarısı verebilir — dosyada kod imzası yok:
    **Ek bilgi → Yine de çalıştır**.
 4. Kurulum yerini seçmene gerek yok, **İleri → Yükle**. Masaüstüne **Adnan Browser** kısayolu gelir.
@@ -20,7 +20,7 @@ reklam engelleyici, indirilenler, geçmiş, gizli sekme, çeviri ve sistem panel
 ## Yeni sekme sayfası (Adowser)
 
 - **Animasyonlu 4K arka plan**: 8 WebGL sahnesi (Kuzey Işıkları, Nebula, Akışkan Renk, Neon Izgara,
-  Parçacık Ağı, Dalgalar, Kod Yağmuru, Ateş Hattı). Kalite: hızlı / dengeli / **ultra (4K keskinlik)**.
+  Parçacık Ağı, Dalgalar, Kod Yağmuru, Ateş Hattı, **Mermi & Kan**). Kalite: hızlı / dengeli / **ultra (4K keskinlik)**.
   Video indirilmez, uygulama boyutu artmaz, internet gerekmez.
 - **Widget'lar**: sistem paneli (işlemci, bellek, RAM, ekran kartı — gerçek ölçüm), yapılacaklar,
   not (otomatik kayıt), chill müzik, durum kartı.
