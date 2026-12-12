@@ -68,5 +68,11 @@ contextBridge.exposeInMainWorld('AB', {
     close: () => ipcRenderer.invoke('win:close')
   },
   onOpenTab: cb => ipcRenderer.on('open-tab', (_e, url) => cb(url)),
-  onDownload: cb => ipcRenderer.on('dl-progress', (_e, rec) => cb(rec))
+  /* Yeni sekme sayfasındaki arama çubuğu: gezinmeyi ana pencere yapar */
+  navigate: text => {
+    /* Webview içinden ana sürece mesaj: pencere tarafı gezinmeyi yapar */
+    try { ipcRenderer.send('ab-navigate', String(text || '')); return true; } catch { return false; }
+  },
+  onDownload: cb => ipcRenderer.on('dl-progress', (_e, rec) => cb(rec)),
+  onNavigateTo: cb => ipcRenderer.on('navigate-to', (_e, text) => cb(text))
 });

@@ -231,14 +231,25 @@ body {
   max-width: 210px;
   height: 30px;
   padding: 0 8px;
-  border-radius: 9px 9px 0 0;
+  /* Dikdörtgen sekme: kenarlar hafif yuvarlatılmış, ince parlak kenarlık */
+  border-radius: 4px;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
   font-size: 12.5px;
   cursor: default;
+  box-sizing: border-box;
 }
-.tab:hover { background: color-mix(in srgb, var(--chrome-2) 60%, transparent); }
-.tab.active { background: var(--tab-active); color: var(--text); box-shadow: var(--shadow); }
+.tab:hover {
+  background: color-mix(in srgb, var(--chrome-2) 60%, transparent);
+  border-color: color-mix(in srgb, var(--line) 80%, transparent);
+}
+.tab.active {
+  background: var(--tab-active);
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--text) 22%, transparent);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .07) inset, var(--shadow);
+}
 .tab-fav { font-size: 9px; color: var(--accent); }
 .tab-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tab-x {
@@ -779,8 +790,7 @@ html[data-theme="dark"] .bookmarks { background: #12141b; border-bottom: 1px sol
 .setrow:hover { background: rgba(255,255,255,.07); }
 .setrow .si { width: 20px; text-align: center; opacity: .8; font-size: 14px; }
 .setrow .kbd { margin-left: auto; font-size: 11px; opacity: .45; }
-.setrow .chev { margin-left: 10px; opacity: .4; font-size: 16px; }
-.setrow .kbd + .chev { margin-left: 10px; }
+.setrow .chev { margin-right: 2px; opacity: .45; font-size: 15px; line-height: 1; }
 
 .setfoot {
   display: flex; gap: 6px; justify-content: space-between;
@@ -797,9 +807,35 @@ html[data-theme="dark"] .bookmarks { background: #12141b; border-bottom: 1px sol
 :root.hide-shield #btnShield { display: none !important; }
 :root.hide-translate #btnTranslate { display: none !important; }
 :root.compact-tabs .tab { max-width: 130px; }
-:root.round-tabs .tab { border-radius: 16px; }
+:root.round-tabs .tab { border-radius: 9px; }
 
 /* Orijinal tema: düz renk — hiçbir arka plan animasyonu görünmez */
 :root.flat-bg #dashCanvas, :root[data-theme="orange-flat"] #dashCanvas { display: none !important; }
 :root.flat-bg .dash-scrim, :root[data-theme="orange-flat"] .dash-scrim { display: none !important; }
 :root[data-theme="orange-flat"], :root[data-theme="orange-flat"] body { background: var(--bg); }
+
+/* ---------------- ayarlar paneli: simgenin altında, sağ üstte ---------------- */
+.settings-panel {
+  position: fixed;
+  top: calc(var(--tabbar-h) + var(--toolbar-h) + 6px);
+  right: 12px;
+  width: 340px;
+  max-height: calc(100vh - var(--tabbar-h) - var(--toolbar-h) - 24px);
+  overflow-y: auto;
+  z-index: 55;
+  padding: 14px;
+  background: var(--chrome-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .45);
+}
+.settings-panel[hidden] { display: none; }
+.sp-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 2px 4px 10px; font-weight: 600; font-size: 15px;
+}
+.sp-close {
+  width: 26px; height: 26px; border-radius: 8px; border: none; cursor: pointer;
+  background: transparent; color: var(--muted); font-size: 13px;
+}
+.sp-close:hover { background: var(--accent-soft); color: var(--accent); }

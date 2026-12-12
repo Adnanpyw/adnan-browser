@@ -732,6 +732,8 @@ function applyTheme(name) {
   document.documentElement.setAttribute('data-theme', t);
 }
 async function openSettings() {
+  const card = $('settingsModal') && $('settingsModal').querySelector('.modal-card');
+  if (card) card.scrollTop = 0;
   $('setTheme').value = cfg.theme;
   if ($('customThemeBox')) $('customThemeBox').hidden = cfg.theme !== 'custom';
   if ($('setAccent')) $('setAccent').value = cfg.accent || '#e11d2e';
@@ -817,7 +819,7 @@ function menuAction(act) {
     window.AB.settings.set({ theme: next }).then(s => { cfg = s; applyTheme(cfg.theme); });
   } else if (act === 'profile') { paintProfile(); showModal('accountModal', true); }
   else if (act === 'about') openAbout();
-  else if (act === 'settings') openSettings();
+  else if (act === 'settings' || act === 'appearance') openSettings();
 }
 
 
@@ -878,7 +880,26 @@ function bind() {
   $('btnHome').addEventListener('click', () => navigate(cfg.homepage));
   $('btnStar').addEventListener('click', toggleBookmark);
   $('btnVault').addEventListener('click', openVault);
-  $('btnSettings').addEventListener('click', openSettings);
+  /* Ayarlar simgesi: ortada pencere değil, simgenin hemen altında panel */
+  $('btnSettings').addEventListener('click', e => {
+    e.stopPropagation();
+    const p = $('settingsPanel');
+    if (!p) return;
+    p.hidden = !p.hidden;
+  });
+  $('settingsPanelClose') && $('settingsPanelClose').addEventListener('click', () => {
+    $('settingsPanel').hidden = true;
+  });
+  /* Dışına tıklayınca kapan */
+  document.addEventListener('click', e => {
+    const p = $('settingsPanel');
+    if (!p || p.hidden) return;
+    if (p.contains(e.target) || e.target.closest('#btnSettings')) return;
+    p.hidden = true;
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('settingsPanel') && !$('settingsPanel').hidden) $('settingsPanel').hidden = true;
+  });
   $('btnPerf').addEventListener('click', () => ($('perfPanel').hidden ? startPerf() : stopPerf()));
   $('btnTranslate').addEventListener('click', openTranslate);
   /* Ayarlar menüsü: üç büyük düğme + bölüm listesi + alt satır */
@@ -887,7 +908,10 @@ function bind() {
     if (!box) return;
     box.addEventListener('click', e => {
       const b = e.target.closest('button[data-act]');
-      if (b) menuAction(b.dataset.act);
+      if (!b) return;
+      const panel = $('settingsPanel');
+      if (panel) panel.hidden = true;
+      menuAction(b.dataset.act);
     });
   });
   $('btnShield').addEventListener('click', async () => {
@@ -1135,6 +1159,8 @@ function bind() {
   });
 
   window.AB.onOpenTab(url => createTab(url));
+  /* Yeni sekme sayfasındaki arama çubuğundan gelen gezinme isteği */
+  if (window.AB.onNavigateTo) window.AB.onNavigateTo(text => goFromText(text));
 }
 
 /* ---------------- başlangıç ---------------- */

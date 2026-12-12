@@ -474,6 +474,22 @@ ipcMain.handle('about:info', () => ({
   ]
 }));
 
+/* Yeni sekme sayfasındaki arama çubuğu.
+   newtab.html bir webview içinde çalışır; oradan `ipcRenderer.invoke` ile
+   ana sürece ulaşmak güvenilir değil (GUEST_VIEW_MANAGER_CALL). Bu yüzden
+   webview kendi penceresine mesaj gönderir, pencere de arayüze iletir. */
+ipcMain.on('ab-navigate', (e, text) => {
+  const raw = String(text || '').trim();
+  if (!raw) return;
+  let target = null;
+  try {
+    if (e.sender.hostWebContents) target = BrowserWindow.fromWebContents(e.sender.hostWebContents);
+  } catch { target = null; }
+  if (!target) target = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+  if (!target || target.isDestroyed()) return;
+  target.webContents.send('navigate-to', raw);
+});
+
 ipcMain.handle('app:open-external', (_e, url) => { shell.openExternal(url); return true; });
 ipcMain.handle('app:copy', (_e, text) => { clipboard.writeText(String(text || '')); return true; });
 ipcMain.handle('app:quit', () => { app.quit(); return true; });

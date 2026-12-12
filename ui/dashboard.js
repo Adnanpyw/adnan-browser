@@ -263,6 +263,26 @@
     ta.addEventListener('input', () => write(LS.note, ta.value));
   }
 
+  /* ---------------- ortadaki arama çubuğu ----------------
+     Bu sayfa webview içinde çalışır; gezinmeyi ana pencere yapar.
+     (Önceden form submit hiç bağlı değildi: Enter hiçbir şey yapmıyordu.) */
+  function bindStartSearch() {
+    const form = $('startForm');
+    const input = $('startInput');
+    if (!form || !input) return;
+    const go = () => {
+      const text = String(input.value || '').trim();
+      if (!text) return;
+      if (window.AB && window.AB.navigate) window.AB.navigate(text);
+      else location.href = /^https?:\/\//i.test(text) ? text : 'https://www.google.com/search?q=' + encodeURIComponent(text);
+      input.value = '';
+    };
+    form.addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); go(); });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); go(); }
+    });
+  }
+
   /* ---------------- kendi müziğin ---------------- */
   const MUSIC_KEY = 'ab.myMusic';
   let ownAudio = null;
@@ -428,6 +448,7 @@
     bindTodoForm();
     bindNote();
     bindOwnMusic();
+    bindStartSearch();
     bindLook();
     bindMusic();
     applyWidgets();

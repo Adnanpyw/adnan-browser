@@ -188,12 +188,10 @@
   </div>
 
   <!-- ayarlar -->
-  <div class="modal" id="settingsModal" hidden>
-    <div class="modal-card wide-card">
-      <button class="modal-close" id="settingsClose" title="Kapat">✕</button>
-      <h2>Ayarlar</h2>
 
-      <!-- Hızlı işlemler: Chrome menüsündeki gibi üç büyük düğme -->
+  <!-- Ayarlar menüsü: sağ üstteki ayarlar simgesinin hemen altında açılır -->
+  <div class="settings-panel" id="settingsPanel" hidden>
+    <div class="sp-head"><span>Ayarlar</span><button class="sp-close" id="settingsPanelClose" title="Kapat">✕</button></div>
       <div class="quick-actions" id="quickActions">
         <button data-act="newtab"><span class="qa-ico">+</span><span>Yeni sekme</span></button>
         <button data-act="newWindow"><span class="qa-ico">▣</span><span>Yeni pencere</span></button>
@@ -202,16 +200,16 @@
 
       <!-- Bölümler: her biri kendi ayar sayfasını açar (Chrome'daki liste gibi) -->
       <div class="setlist" id="setList">
-        <button class="setrow" data-act="history"><span class="si">🕘</span>Geçmiş<span class="kbd">Ctrl+H</span><span class="chev">›</span></button>
-        <button class="setrow" data-act="downloads"><span class="si">⬇</span>İndirilenler<span class="kbd">Ctrl+J</span><span class="chev">›</span></button>
-        <button class="setrow" data-act="bookmarksPage"><span class="si">☆</span>Yer imleri ve listeler<span class="chev">›</span></button>
-        <button class="setrow" data-act="tabsPage"><span class="si">▤</span>Sekmeler<span class="chev">›</span></button>
-        <button class="setrow" data-act="extensions"><span class="si">🧩</span>Uzantılar<span class="chev">›</span></button>
-        <button class="setrow" data-act="perf"><span class="si">📊</span>Sistem paneli<span class="chev">›</span></button>
-        <button class="setrow" data-act="translate"><span class="si">文A</span>Çeviri<span class="chev">›</span></button>
-        <button class="setrow" data-act="profile"><span class="si">👤</span>Hesap ve profil<span class="chev">›</span></button>
-        <button class="setrow" data-act="appearance"><span class="si">🎨</span>Görünüm ve kişiselleştirme<span class="chev">›</span></button>
-        <button class="setrow" data-act="about"><span class="si">ⓘ</span>Adowser hakkında<span class="chev">›</span></button>
+        <button class="setrow" data-act="history"><span class="chev">‹</span><span class="si">🕘</span>Geçmiş<span class="kbd">Ctrl+H</span></button>
+        <button class="setrow" data-act="downloads"><span class="chev">‹</span><span class="si">⬇</span>İndirilenler<span class="kbd">Ctrl+J</span></button>
+        <button class="setrow" data-act="bookmarksPage"><span class="chev">‹</span><span class="si">☆</span>Yer imleri ve listeler</button>
+        <button class="setrow" data-act="tabsPage"><span class="chev">‹</span><span class="si">▤</span>Sekmeler</button>
+        <button class="setrow" data-act="extensions"><span class="chev">‹</span><span class="si">🧩</span>Uzantılar</button>
+        <button class="setrow" data-act="perf"><span class="chev">‹</span><span class="si">📊</span>Sistem paneli</button>
+        <button class="setrow" data-act="translate"><span class="chev">‹</span><span class="si">文A</span>Çeviri</button>
+        <button class="setrow" data-act="profile"><span class="chev">‹</span><span class="si">👤</span>Hesap ve profil</button>
+        <button class="setrow" data-act="appearance"><span class="chev">‹</span><span class="si">🎨</span>Görünüm ve kişiselleştirme</button>
+        <button class="setrow" data-act="about"><span class="chev">‹</span><span class="si">ⓘ</span>Adowser hakkında</button>
       </div>
 
       <div class="setfoot" id="setFoot">
@@ -219,6 +217,12 @@
         <button data-act="about">Yardım</button>
         <button data-act="quit">Çıkış</button>
       </div>
+
+  </div>
+  <div class="modal" id="settingsModal" hidden>
+    <div class="modal-card wide-card">
+      <button class="modal-close" id="settingsClose" title="Kapat">✕</button>
+      <h2>Ayarlar</h2>
 
       <div id="appearanceBox"></div>
       <h4>Arka plan (yeni sekme)</h4>
