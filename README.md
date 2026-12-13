@@ -20,7 +20,9 @@ reklam engelleyici, indirilenler, geçmiş, gizli sekme, çeviri ve sistem panel
 - **Yeni pencere** gerçekten ayrı pencere açıyor; pencere düğmeleri hangi penceredeyse onu yönetiyor.
 - **Pencereyi sürükleme:** başlık çubuğunun boş alanından tutup taşıyabilirsin.
 
-## ⬇️ İndir ve kur (Windows 64-bit)
+## ⬇️ İndir ve kur
+
+### 🪟 Windows 64-bit
 
 **[Adnan-Browser-Setup-0.6.2.exe — doğrudan indir](https://github.com/Adnanpyw/adnan-browser/releases/latest/download/Adnan-Browser-Setup-0.6.2.exe)** (~116 MB)
 
@@ -29,6 +31,19 @@ reklam engelleyici, indirilenler, geçmiş, gizli sekme, çeviri ve sistem panel
 3. Windows "Bilgisayarınızı korudu" (SmartScreen) uyarısı verebilir — dosyada kod imzası yok:
    **Ek bilgi → Yine de çalıştır**.
 4. Kurulum yerini seçmene gerek yok, **İleri → Yükle**. Masaüstüne **Adnan Browser** kısayolu gelir.
+
+### 🤖 Android (APK)
+
+**[Adowser-0.6.2.apk — doğrudan indir](https://github.com/Adnanpyw/adnan-browser/releases/latest/download/Adowser-0.6.2.apk)** (~2,9 MB)
+
+1. Telefonda bağlantıya dokun — APK iner.
+2. İndirilen `Adowser-0.6.2.apk` dosyasına dokun.
+3. Android "Bilinmeyen kaynaklara izin ver" derse: **Ayarlar → İzin ver** (dosya yöneticisinden veya
+   Chrome'dan kuruyorsan o uygulama için).
+4. **Kur** → **Aç**. Uygulama menüsünde **Adowser** olarak görünür.
+
+> Android sürümü aynı sade düzeni taşır: üstte logo + sekme şeridi, ortada adres çubuğu,
+> altta geri / ileri / yenile / ana sayfa / kapat. Sekmeye uzun basınca kapanır.
 
 > Son sürüm yoksa: [Releases sayfası](https://github.com/Adnanpyw/adnan-browser/releases)
 

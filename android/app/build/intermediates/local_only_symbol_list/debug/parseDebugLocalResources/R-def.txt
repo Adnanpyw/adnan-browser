@@ -1,0 +1,37 @@
+R_DEF: Internal format may change without notice
+local
+color accent
+color bar
+color bg
+color fg
+color line
+color muted
+drawable logo_bg
+drawable omni_bg
+drawable splash
+id btnBack
+id btnClose
+id btnForward
+id btnHome
+id btnMenu
+id btnNewTab
+id btnReload
+id logo
+id omni
+id progress
+id swipe
+id tabTitle
+id tabs
+id web
+layout activity_main
+mipmap ic_launcher
+string app_name
+string back
+string close
+string downloads
+string forward
+string new_tab
+string reload
+string search_hint
+string settings
+style Theme.Adowser

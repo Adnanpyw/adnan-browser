@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accent">#E11D2E</color>
+    <color name="bar">#14161C</color>
+    <color name="bg">#0D0E12</color>
+    <color name="fg">#E8EAF0</color>
+    <color name="line">#252833</color>
+    <color name="muted">#8A90A0</color>
+    <string name="app_name">Adowser</string>
+    <string name="back">Geri</string>
+    <string name="close">Kapat</string>
+    <string name="downloads">İndirilenler</string>
+    <string name="forward">İleri</string>
+    <string name="new_tab">Yeni sekme</string>
+    <string name="reload">Yenile</string>
+    <string name="search_hint">Ara veya adres yaz</string>
+    <string name="settings">Ayarlar</string>
+    <style name="Theme.Adowser" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="colorAccent">@color/accent</item>
+        <item name="android:textColorPrimary">@color/fg</item>
+    </style>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Adowser</string>
+    <string name="search_hint">Ara veya adres yaz</string>
+    <string name="new_tab">Yeni sekme</string>
+    <string name="back">Geri</string>
+    <string name="forward">İleri</string>
+    <string name="reload">Yenile</string>
+    <string name="close">Kapat</string>
+    <string name="downloads">İndirilenler</string>
+    <string name="settings">Ayarlar</string>
+</resources>
