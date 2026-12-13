@@ -24,10 +24,10 @@ reklam engelleyici, indirilenler, geçmiş, gizli sekme, çeviri ve sistem panel
 
 ### 🪟 Windows 64-bit
 
-**[Adnan-Browser-Setup-0.6.2.exe — doğrudan indir](https://github.com/Adnanpyw/adnan-browser/releases/latest/download/Adnan-Browser-Setup-0.6.2.exe)** (~116 MB)
+**[Adnan-Browser-Setup-0.6.3.exe — doğrudan indir](https://github.com/Adnanpyw/adnan-browser/releases/latest/download/Adnan-Browser-Setup-0.6.3.exe)** (~116 MB)
 
 1. Yukarıdaki bağlantıya tıkla — dosya inmeye başlar.
-2. İndirilen `Adnan-Browser-Setup-0.6.2.exe` dosyasına çift tıkla.
+2. İndirilen `Adnan-Browser-Setup-0.6.3.exe` dosyasına çift tıkla.
 3. Windows "Bilgisayarınızı korudu" (SmartScreen) uyarısı verebilir — dosyada kod imzası yok:
    **Ek bilgi → Yine de çalıştır**.
 4. Kurulum yerini seçmene gerek yok, **İleri → Yükle**. Masaüstüne **Adnan Browser** kısayolu gelir.

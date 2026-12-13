@@ -208,7 +208,7 @@ const LICENSE_ID = crypto.createHash('sha256')
 
 function createWindow(opts = {}) {
   const extra = !!opts.extra;
-  const w = new BrowserWindow({
+  let w = new BrowserWindow({
     width: uiState.w,
     height: uiState.h,
     minWidth: 640,
@@ -246,6 +246,8 @@ function createWindow(opts = {}) {
   };
   w.on('resize', remember);
   w.on('move', remember);
+  /* Kapanışta `w` boşaltılır; bu yüzden `let` (const ataması çalışma anında
+     "Assignment to constant variable" hatası veriyordu). */
   w.on('closed', () => { w = null; });
 
   /* <webview> de köprüyü görsün: yeni sekme sayfası (newtab.html) sistem
